@@ -60,9 +60,9 @@ export function formatoHora(hora) {
   return `${String(hora % 24).padStart(2, '0')}:00`
 }
 
-/** "21:00 a 22:00". */
-export function rangoHora(hora) {
-  return `${formatoHora(hora)} a ${formatoHora(hora + 1)}`
+/** "21:00 a 22:00". Con `duracion` de varias horas, el fin se corre: "21:00 a 23:00". */
+export function rangoHora(hora, duracion = 1) {
+  return `${formatoHora(hora)} a ${formatoHora(hora + duracion)}`
 }
 
 /** "S/ 110" (sin decimales si es entero). */
@@ -70,3 +70,6 @@ export function soles(monto) {
   const n = Number(monto)
   return `S/ ${Number.isInteger(n) ? n : n.toFixed(2)}`
 }
+
+/** Lo más que dura una reserva (en horas seguidas). Debe coincidir con el backend. */
+export const MAX_DURACION = 3

@@ -43,3 +43,11 @@ describe('fechas', () => {
     expect(soles('55.50')).toBe('S/ 55.50')
   })
 })
+
+describe('reservas de varias horas', () => {
+  it('rangoHora corre el fin según la duración', () => {
+    expect(rangoHora(21)).toBe('21:00 a 22:00')
+    expect(rangoHora(21, 3)).toBe('21:00 a 00:00')
+    expect(rangoHora(17, 2)).toBe('17:00 a 19:00')
+  })
+})

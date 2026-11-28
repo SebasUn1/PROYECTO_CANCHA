@@ -14,11 +14,11 @@ const PASOS = [
   },
   {
     titulo: 'Toca un horario libre',
-    texto: 'Aparta tu turno de una hora. Solo necesitas una cuenta gratis.',
+    texto: 'Elige tu cancha y hasta 3 horas seguidas. Solo dejas tu nombre, correo y teléfono.',
   },
   {
     titulo: 'Juega y paga en el local',
-    texto: 'No pagas nada en la web. Puedes cancelar hasta 2 horas antes.',
+    texto: 'No pagas nada en la web. Con tu código de reserva puedes cancelar hasta 2 horas antes.',
   },
 ]
 

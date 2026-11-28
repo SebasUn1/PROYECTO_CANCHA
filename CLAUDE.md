@@ -4,10 +4,15 @@
 
 ## Qué es
 Web para promocionar y reservar canchas de fútbol sintético por hora, con 4 sedes en 4
-distritos de Lima. Ver sedes y horarios es público; reservar pide cuenta.
-Roles: USER (cualquiera que se registra), ADMIN (se asigna por SQL; ve la agenda del día).
-Qué NO es (por ahora): no cobra en línea (se paga en el local), no envía avisos por
-WhatsApp/correo, no tiene panel para editar sedes ni precios (se cambian con migraciones).
+distritos de Lima. Ver sedes y horarios es público y **reservar no pide cuenta**: el cliente elige
+cancha, día y 1 a 3 horas seguidas, deja nombre, correo y teléfono, y recibe un **código de reserva**
+(RES-XXXXXXXX) con el que ve o cancela su reserva (hasta 2 h antes; después llama al administrador).
+Lo único con cuenta es el panel `/admin` (agenda del día, historial con filtros, cancelar, reserva
+manual por teléfono y bloqueo de horas). No hay registro: el administrador se crea al arrancar con
+`ADMIN_EMAIL` y `ADMIN_PASSWORD`.
+Qué NO es (por ahora): no cobra en línea (se paga en el local), no envía WhatsApp (el correo de
+confirmación sale por Brevo solo si hay `BREVO_API_KEY`), no tiene panel para editar sedes ni
+precios (se cambian con migraciones).
 Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.
 
 ## Stack (no cambiar sin preguntar)
@@ -22,7 +27,7 @@ Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.
   - `repository/` Spring Data JPA · `model/` entidades · `dto/` requests y respuestas
   - `config/` seguridad, CORS, errores, excepciones
 - `backend/src/main/resources/db/migration/` migraciones Flyway
-- `frontend/src/` → `api/` (una función por endpoint), `auth/`, `pages/`, `components/`, `layouts/`, `hooks/`, `utils/`, `styles/`
+- `frontend/src/` → `api/` (una función por endpoint), `auth/` (solo el administrador), `pages/` y `pages/admin/`, `components/`, `layouts/`, `hooks/`, `utils/`, `styles/`
 - `frontend/dev/` API de demostración en memoria (`npm run demo`), solo para diseñar sin Java ni Docker
 - `docs/` decisiones, backend (qué hace y qué exigirá cada función futura) y despliegue
 
@@ -31,9 +36,11 @@ Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.
 - Tests backend: `cd backend && ./mvnw verify` (necesita Docker: Testcontainers)
 - Frontend: `cd frontend && npm run dev` (:5173, proxy de /api al 8080) · `npm run lint` · `npm test` · `npm run build`
 - Todo junto: `docker compose up --build` → http://localhost:3000
-- Solo diseño, sin Java ni Docker: `cd frontend && npm run demo` (`MOCK_HORA=17` simula la hora)
+- Solo diseño, sin Java ni Docker: `cd frontend && npm run demo` (`MOCK_HORA=17` simula la hora; admin de la demo: `admin@demo.local` / `demo-admin-1234`)
+- Panel en Docker: `ADMIN_EMAIL` y `ADMIN_PASSWORD` en un `.env` (ver `.env.example`) o como variables del servicio
 
 ## Reglas
+- Los permisos de `/api/admin/**` los exige `SecurityConfig` (rol ADMIN). Las rutas públicas (`POST/GET/DELETE /api/reservas`) no tienen sesión: se protegen con límites por IP (`LimitadorConsultas`) y el código de reserva es largo e impredecible; nunca lo acortes.
 - Toda respuesta de error de la API es `{"error": "mensaje"}` en español; se lanza
   `NotFoundException`, `ForbiddenException` o `IllegalArgumentException` y la traduce `ApiExceptionHandler`.
 - Cambio de esquema = migración Flyway NUEVA (`V2__...sql`). Nunca editar una ya aplicada.
@@ -55,7 +62,7 @@ Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.
 4. Servicio con las reglas y permisos
 5. Controlador
 6. Test de integración
-7. Funciones en `frontend/src/api/`, página en `pages/`, ruta en `App.jsx` y enlace en `AppLayout.jsx`
+7. Funciones en `frontend/src/api/`, página en `pages/` (o `pages/admin/`), ruta en `App.jsx` y enlace en `AppLayout.jsx` (o `AdminLayout.jsx`)
 
 ## Decisiones
 Ver `docs/decisiones.md`. No reabrir una decisión cerrada sin preguntar; registrar las nuevas ahí.

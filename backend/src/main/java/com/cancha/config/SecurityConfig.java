@@ -41,9 +41,15 @@ public class SecurityConfig {
                 // sin esto una petición sin token entraba al controlador con
                 // authentication = null y respondía 500 en vez de 401.
                 .requestMatchers("/api/auth/me").authenticated()
-                // Ver sedes y horarios libres es público: quien no tiene cuenta también
-                // puede mirar. Solo GET; reservar y cancelar siguen pidiendo sesión.
+                // Ver sedes y horarios libres es público. Solo GET.
                 .requestMatchers(HttpMethod.GET, "/api/sedes", "/api/sedes/**").permitAll()
+                // Los clientes no tienen cuenta: crean su reserva y la ven o cancelan con su
+                // código. El abuso se frena con límites por IP en ReservaController.
+                .requestMatchers(HttpMethod.POST, "/api/reservas").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/reservas/*").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/reservas/*").permitAll()
+                // El panel es solo para el administrador (lo crea AdminInicial al arrancar).
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // /error se atiende en un dispatch aparte donde JwtAuthFilter no corre
                 // (OncePerRequestFilter lo saltea). Si lo dejamos protegido, cualquier
                 // error del servidor le llega al cliente como un 401 engañoso.

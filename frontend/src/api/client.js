@@ -12,6 +12,13 @@ function token() {
 }
 
 /**
+ * El token del administrador solo viaja al panel y a su sesión. Las rutas públicas (sedes,
+ * reservas por código) no lo llevan: un token vencido, guardado de una visita anterior al
+ * panel, haría fallar con 401 la reserva de un cliente.
+ */
+const llevaToken = (path) => path.startsWith('/api/admin') || path === '/api/auth/me'
+
+/**
  * Texto para mostrar cuando el backend responde con error.
  *
  * Un 5xx es un fallo que nadie previó, y Spring lo devuelve como
@@ -30,7 +37,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      ...(token() ? { Authorization: `Bearer ${token()}` } : {}),
+      ...(token() && llevaToken(path) ? { Authorization: `Bearer ${token()}` } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })

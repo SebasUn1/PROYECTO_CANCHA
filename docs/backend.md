@@ -9,10 +9,11 @@ mismos horarios, algo tiene que ser la fuente única de la verdad. Eso es el bac
 | Pieza | Qué resuelve | Por qué no puede vivir solo en el frontend |
 | --- | --- | --- |
 | Horarios (`GET .../disponibilidad`) | Calcula qué turnos están libres, ocupados o pasados | El frontend no sabe qué reservaron los demás |
-| Reservar (`POST /api/reservas`) | Aparta un turno de una hora | Dos personas pueden tocar "Reservar" a la vez: solo la base de datos (índice único parcial) deja pasar a una |
-| Reglas de negocio | Horario de atención, 30 días máximo, 5 pendientes por persona, cancelar hasta 2 horas antes | Quien manipule el navegador se salta cualquier regla que esté solo en la pantalla |
-| Cuentas (JWT) | Registro e ingreso; cada quien ve solo sus reservas | Un archivo estático no puede guardar contraseñas ni separar a las personas |
-| Agenda del admin | Quién juega en cada cancha y cuánto cobrar | Datos de otras personas: solo salen con permiso de ADMIN, validado en el servidor |
+| Reservar (`POST /api/reservas`) | Aparta 1 a 3 horas seguidas (una fila por hora, mismo `grupo`); sin sesión es un invitado con nombre, correo y teléfono | Dos personas pueden tocar "Reservar" a la vez: solo la base de datos (índice único parcial) deja pasar a una |
+| Reglas de negocio | Horario de atención, 30 días máximo, 5 pendientes por correo, cancelar hasta 2 horas antes | Quien manipule el navegador se salta cualquier regla que esté solo en la pantalla |
+| Código de reserva | Sin cuenta, `RES-` + 8 caracteres identifica la reserva: se ve y se cancela con él | Un código adivinable daría acceso a reservas ajenas: se genera en el servidor, es largo y las consultas se frenan por IP |
+| Panel del admin (JWT) | Agenda, historial, cancelar, reserva manual y bloqueo de horas | Datos de otras personas: solo salen con permiso de ADMIN, exigido por `SecurityConfig`. El administrador se crea al arrancar, sin registro |
+| Correo de confirmación | Envía el código y los datos (Brevo, opcional, asíncrono) | La clave de la API no puede viajar al navegador |
 | Hora de Lima | Un solo reloj para decidir qué turno "ya empezó" | Cada navegador tiene su propia hora y zona |
 
 ## Cómo fluye una reserva
@@ -23,12 +24,12 @@ Navegador                       Backend (Spring Boot)                 PostgreSQL
    |------------------------------------------------>|  reservas del día  |
    |                                                 |------------------->|
    |<------ cada hora: LIBRE / OCUPADA / PASADA -----|                    |
-   |  POST /api/reservas {canchaId, fecha, hora}     |                    |
+   |  POST /api/reservas {cancha, fecha, hora, duracion, contacto}   |                    |
    |------------------------------------------------>|  valida reglas     |
    |                                                 |  INSERT (índice    |
    |                                                 |  único = sin doble |
    |                                                 |  reserva)          |
-   |<------------- 201 reserva  /  400 "ya fue reservado" ---------------|
+   |<-- 201 {codigo: RES-...} + correo  /  400 "ya fue reservado" -----|
 ```
 
 ## Qué agregar después y qué exigirá del backend
@@ -39,10 +40,9 @@ controlador, test, y luego la pantalla). Esto es lo que pediría cada una:
 | Función futura | Qué suma al backend |
 | --- | --- |
 | Pagos o adelanto (Yape, tarjeta) | Un proveedor de pagos; el servidor crea el cobro y **recibe el aviso de pago confirmado** (webhook). El frontend nunca confirma un pago. Estado de reserva nuevo: `PENDIENTE_PAGO` con vencimiento |
-| Avisos por WhatsApp o correo | Un servicio de mensajes y tareas programadas (recordatorio 2 horas antes) |
+| Avisos por WhatsApp o recordatorios | Un servicio de mensajes y tareas programadas (recordatorio 2 horas antes). El correo de confirmación ya existe |
 | Panel para editar sedes, canchas y precios | Endpoints `ADMIN` de alta y edición; hoy se cambian con una migración SQL |
-| Bloquear horarios (mantenimiento, torneo) | Tabla de bloqueos que la grilla trate como ocupado |
-| Reserva de varias horas seguidas o recurrente ("todos los jueves") | Reservar un conjunto de turnos de forma atómica |
+| Reserva recurrente ("todos los jueves") | Generar varias reservas de forma atómica, con un `grupo` por cada una |
 | Fotos de las canchas | Almacenamiento de archivos (el stack ya tiene subida multipart) |
 | Torneos, membresías, cumpleaños | Entidades y reglas propias de cada una |
 | Reportes (ocupación, ingresos) | Consultas agregadas sobre `reservas` |

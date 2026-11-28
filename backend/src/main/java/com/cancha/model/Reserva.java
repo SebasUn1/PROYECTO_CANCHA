@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +19,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Un turno de una hora, en una cancha, para una persona. */
+/**
+ * Un turno de una hora, en una cancha. Una reserva de varias horas seguidas son varias
+ * filas con el mismo {@code grupo} y {@code codigo}: así el índice único de la base sigue
+ * protegiendo cada hora por separado. El {@code codigo} es lo que el cliente usa para ver
+ * o cancelar su reserva, ya que no tiene cuenta.
+ */
 @Entity
 @Table(name = "reservas")
 public class Reserva {
@@ -30,10 +36,6 @@ public class Reserva {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cancha_id", nullable = false)
     private Cancha cancha;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
 
     @Column(nullable = false)
     private LocalDate fecha;
@@ -51,15 +53,45 @@ public class Reserva {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(nullable = false)
+    private UUID grupo;
+
+    @Column(nullable = false)
+    private String codigo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TipoReserva tipo;
+
+    @Column(name = "nombre_contacto", nullable = false)
+    private String nombreContacto;
+
+    @Column(name = "email_contacto")
+    private String emailContacto;
+
+    @Column(name = "telefono_contacto")
+    private String telefonoContacto;
+
+    @Column
+    private String notas;
+
     protected Reserva() {
     }
 
-    public Reserva(Cancha cancha, User user, LocalDate fecha, int hora, BigDecimal precio) {
+    public Reserva(Cancha cancha, LocalDate fecha, int hora, BigDecimal precio, UUID grupo, String codigo,
+                   TipoReserva tipo, String nombreContacto, String emailContacto, String telefonoContacto,
+                   String notas) {
         this.cancha = cancha;
-        this.user = user;
         this.fecha = fecha;
         this.hora = hora;
         this.precio = precio;
+        this.grupo = grupo;
+        this.codigo = codigo;
+        this.tipo = tipo;
+        this.nombreContacto = nombreContacto;
+        this.emailContacto = emailContacto;
+        this.telefonoContacto = telefonoContacto;
+        this.notas = notas;
     }
 
     public Long getId() {
@@ -68,10 +100,6 @@ public class Reserva {
 
     public Cancha getCancha() {
         return cancha;
-    }
-
-    public User getUser() {
-        return user;
     }
 
     public LocalDate getFecha() {
@@ -88,6 +116,38 @@ public class Reserva {
 
     public EstadoReserva getEstado() {
         return estado;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public UUID getGrupo() {
+        return grupo;
+    }
+
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public TipoReserva getTipo() {
+        return tipo;
+    }
+
+    public String getNombreContacto() {
+        return nombreContacto;
+    }
+
+    public String getEmailContacto() {
+        return emailContacto;
+    }
+
+    public String getTelefonoContacto() {
+        return telefonoContacto;
+    }
+
+    public String getNotas() {
+        return notas;
     }
 
     public void cancelar() {

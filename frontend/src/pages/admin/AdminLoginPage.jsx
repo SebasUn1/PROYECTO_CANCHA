@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { login } from '../api/auth'
-import { useAuth } from '../auth/AuthContext'
-import Campo from '../components/Campo'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { login } from '../../api/auth'
+import { useAuth } from '../../auth/AuthContext'
+import Campo from '../../components/Campo'
 
-export default function LoginPage() {
+/** Ingreso del administrador. No hay "crear cuenta": el administrador lo define el servidor. */
+export default function AdminLoginPage() {
   const auth = useAuth()
   const navigate = useNavigate()
-  // Si vino desde una reserva a medias, vuelve ahí en vez de ir a "Mis reservas".
-  const destino = useLocation().state?.from ?? '/mis-reservas'
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+
+  if (auth.session && auth.user?.role === 'ADMIN') return <Navigate to="/admin" replace />
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -21,7 +22,7 @@ export default function LoginPage() {
     setEnviando(true)
     try {
       auth.login(await login(form))
-      navigate(destino, { replace: true })
+      navigate('/admin', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -32,18 +33,16 @@ export default function LoginPage() {
   return (
     <div className="centrado">
       <form className="tarjeta" onSubmit={enviar}>
-        <h1>Ingresar</h1>
-        <Campo etiqueta="Correo" id="email" name="email" type="email" autoComplete="email"
+        <h1>Administración</h1>
+        <Campo etiqueta="Correo" id="email" name="email" type="email" autoComplete="username"
           value={form.email} onChange={cambiar} required />
         <Campo etiqueta="Contraseña" id="password" name="password" type="password"
           autoComplete="current-password" value={form.password} onChange={cambiar} required />
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         <button className="boton" type="submit" disabled={enviando}>
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
-        <p className="nota">
-          ¿No tienes cuenta? <Link to="/registro" state={{ from: destino }}>Créala aquí</Link>
-        </p>
+        <p className="nota"><Link to="/">Volver al sitio</Link></p>
       </form>
     </div>
   )

@@ -1,10 +1,9 @@
 package com.cancha.model;
 
 /**
- * Roles de la aplicación. Cámbialos por los de tu proyecto.
- * USER es el que recibe todo registro; ADMIN se asigna por SQL, nunca desde la API.
+ * Solo hay administradores: los clientes reservan sin cuenta. El administrador no se
+ * registra por la API; se crea al arrancar desde ADMIN_EMAIL y ADMIN_PASSWORD.
  */
 public enum Role {
-    USER,
     ADMIN
 }

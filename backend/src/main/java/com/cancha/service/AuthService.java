@@ -7,12 +7,11 @@ import org.springframework.stereotype.Service;
 import com.cancha.config.NotFoundException;
 import com.cancha.dto.AuthResponse;
 import com.cancha.dto.LoginRequest;
-import com.cancha.dto.RegisterRequest;
 import com.cancha.dto.UserDto;
-import com.cancha.model.Role;
 import com.cancha.model.User;
 import com.cancha.repository.UserRepository;
 
+/** Solo el ingreso de administradores: los clientes no tienen cuenta. */
 @Service
 public class AuthService {
 
@@ -24,27 +23,6 @@ public class AuthService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-    }
-
-    public AuthResponse register(RegisterRequest request) {
-        // Se busca normalizado, igual que lo guarda User.setEmail: si no, el UNIQUE de
-        // la base saltaría con un 409 en vez de este mensaje claro.
-        if (userRepository.existsByEmail(User.normalizarEmail(request.email()))) {
-            throw new IllegalArgumentException("El email ya está registrado");
-        }
-
-        User user = new User();
-        user.setName(request.name().trim());
-        user.setEmail(request.email());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole(Role.USER);
-        userRepository.save(user);
-
-        return new AuthResponse(jwtService.generateToken(user), UserDto.from(user));
-    }
-
-    public boolean existeEmail(String email) {
-        return email != null && userRepository.existsByEmail(User.normalizarEmail(email));
     }
 
     public AuthResponse login(LoginRequest request) {

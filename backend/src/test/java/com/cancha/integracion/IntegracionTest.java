@@ -26,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * verdad con su JWT. Prueba lo mismo que un cliente: rutas, seguridad, validación,
  * JSON y base de datos juntos.
  *
- * <p>Cada test crea sus propios usuarios con correos únicos, así que no dependen del
+ * <p>Cada test crea sus propias sedes y reservas con datos únicos, así que no dependen del
  * orden ni se pisan entre sí aunque compartan la base.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -34,7 +34,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(ContenedorPostgres.class)
 public abstract class IntegracionTest {
 
-    protected static final String CLAVE = "password123";
+    protected static final String CLAVE = "clave-admin-de-tests-2026";
 
     private static final AtomicInteger SECUENCIA = new AtomicInteger();
     protected static final ObjectMapper JSON = JsonMapper.builder().build();
@@ -46,7 +46,7 @@ public abstract class IntegracionTest {
     @Autowired
     protected JdbcTemplate jdbc;
 
-    /** Un usuario registrado, con su token. */
+    /** Una sesión de administrador, con su token. */
     protected record Usuario(Long id, String nombre, String email, String token) {
     }
 
@@ -63,25 +63,24 @@ public abstract class IntegracionTest {
             + UUID.randomUUID().toString().substring(0, 8) + "@test.cancha";
     }
 
-    /** Registra un usuario nuevo (rol USER) y devuelve su token. */
-    protected Usuario usuario(String nombre) {
-        String email = correoUnico(nombre);
-        Respuesta r = post("/api/auth/register", null, """
-            {"name": "%s", "email": "%s", "password": "%s"}
-            """.formatted(nombre, email, CLAVE));
-        if (r.status() != 201) {
-            throw new IllegalStateException("No se pudo registrar a " + nombre + ": " + r);
-        }
-        return new Usuario(r.get("user").get("id").asLong(), nombre, email, r.get("token").asString());
-    }
+    private static Usuario admin;
 
-    /** ADMIN no se registra por la API: se promueve por SQL, como en producción. */
-    protected Usuario admin(String nombre) {
-        Usuario u = usuario(nombre);
-        jdbc.update("update users set role = 'ADMIN' where id = ?", u.id());
-        Respuesta login = post("/api/auth/login", null,
-            "{\"email\": \"%s\", \"password\": \"%s\"}".formatted(u.email(), CLAVE));
-        return new Usuario(u.id(), u.nombre(), u.email(), login.get("token").asString());
+    /**
+     * El administrador de los tests: lo crea AdminInicial al arrancar con las credenciales de
+     * application-test.properties. Se ingresa una sola vez por ejecución: el login tiene un
+     * límite por cuenta e IP, y repetirlo en cada test lo agotaría.
+     */
+    protected synchronized Usuario admin() {
+        if (admin == null) {
+            Respuesta r = post("/api/auth/login", null,
+                "{\"email\": \"admin@test.cancha\", \"password\": \"" + CLAVE + "\"}");
+            if (r.status() != 200) {
+                throw new IllegalStateException("No se pudo ingresar como administrador: " + r);
+            }
+            admin = new Usuario(r.get("user").get("id").asLong(), "Administrador", "admin@test.cancha",
+                r.get("token").asString());
+        }
+        return admin;
     }
 
     protected Respuesta get(String ruta, Usuario u) {

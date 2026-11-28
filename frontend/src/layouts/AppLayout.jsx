@@ -1,12 +1,8 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { useAuth } from '../auth/AuthContext'
 import { enlaceWhatsapp, MARCA } from '../config/marca'
 
-/** Cabecera y pie de todo el sitio. Las páginas públicas y las privadas comparten marco. */
+/** Cabecera y pie del sitio público. Sin cuentas: se reserva con nombre, correo y teléfono. */
 export default function AppLayout() {
-  const { user, logout } = useAuth()
-  const primerNombre = user?.name?.split(' ')[0]
-
   return (
     <div className="sitio">
       <header className="cabecera">
@@ -15,23 +11,8 @@ export default function AppLayout() {
           <nav aria-label="Principal">
             <a href="/#sedes">Sedes</a>
             <a href="/#como" className="solo-ancho">Cómo reservar</a>
-            {user && <NavLink to="/mis-reservas">Mis reservas</NavLink>}
-            {user?.role === 'ADMIN' && <NavLink to="/admin/agenda">Agenda</NavLink>}
-            {/* Un NavLink por cada página nueva */}
+            <NavLink to="/reserva">Consultar mi reserva</NavLink>
           </nav>
-          <div className="cabecera-usuario">
-            {user ? (
-              <>
-                <span className="solo-ancho">Hola, {primerNombre}</span>
-                <button type="button" className="boton secundario" onClick={logout}>Salir</button>
-              </>
-            ) : (
-              <>
-                <Link to="/registro" className="solo-ancho">Crear cuenta</Link>
-                <Link to="/login" className="boton">Ingresar</Link>
-              </>
-            )}
-          </div>
         </div>
       </header>
 
@@ -48,7 +29,9 @@ export default function AppLayout() {
               {MARCA.whatsappVisible}
             </a>
           </p>
-          <p className="pie-nota">Precios referenciales por hora. El pago se hace en el local.</p>
+          <p className="pie-nota">
+            Precios referenciales por hora. El pago se hace en el local. · <Link to="/admin">Administración</Link>
+          </p>
         </div>
       </footer>
     </div>

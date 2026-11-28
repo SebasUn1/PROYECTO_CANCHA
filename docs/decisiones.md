@@ -106,3 +106,33 @@ es el día siguiente. Las fechas viajan como texto `AAAA-MM-DD` para evitar salt
 
 **Consecuencia:** `app.zona-horaria` (por defecto America/Lima) configura el reloj.
 
+
+## Decisión 8 - Reservar como invitado y por varias horas
+
+¿Hace falta una cuenta para reservar, y una reserva dura siempre una hora?
+
+**Estado:** cerrada (2026-11-28) — **no: se reserva sin cuenta (invitado) y de 1 a 3 horas seguidas**. Cambia lo que decían las Decisiones 3 (turnos de 1 hora, pendientes por persona) y 5 (reservar pedía cuenta); el resto de la Decisión 3 sigue igual.
+
+Pedido del dueño del producto, para parecerse a la dinámica de reserva de Deporplaza: elegir cancha, día y hora, y confirmar con nombre, correo y teléfono. Quien tiene sesión sigue usando su cuenta (ve y cancela sus reservas); el invitado no, y para cambiar algo llama a la sede.
+
+- Cada hora sigue siendo **una fila** en `reservas`, y las de una misma reserva comparten `grupo`. Así el índice único parcial de la Decisión 4 sigue protegiendo cada hora sin cambios; la API junta las filas y responde una sola reserva con `duracion` y el precio total. Alternativa descartada: una fila con rango de horas y una restricción de exclusión (`btree_gist`), que exige una extensión en Neon y reescribir el índice.
+- Sin cuenta no hay a quién contarle las reservas pendientes: el tope de 5 se aplica por correo, y además hay un límite de 10 reservas por minuto por IP (`LimitadorConsultas`). Riesgo conocido: alguien puede escribir el correo de otra persona y agotarle el tope; sin confirmar el correo no se puede evitar.
+- Una reserva de invitado solo la cancela un ADMIN. No se envían correos ni WhatsApp (sigue sin existir ese servicio).
+
+**Consecuencia:** migración `V4` (`user_id` pasa a ser opcional; se agregan `grupo` y los datos de contacto). `ReservaDto` suma `duracion`, `clienteTelefono` y `notas`. Las fotos de las sedes viven en `frontend/public/sedes/<slug>.jpg` (ver el LEEME de esa carpeta).
+
+## Decisión 9 - Sin cuentas de clientes; código de reserva y panel de administración
+
+¿Los clientes necesitan cuenta, y cómo gestionan su reserva y el dueño el negocio?
+
+**Estado:** cerrada (2026-11-28) — **no hay cuentas de clientes: se reserva con nombre, correo y teléfono, y la reserva se gestiona con un código. El administrador entra a `/admin`.** Reemplaza lo que decían las Decisiones 3, 5 y 8 sobre cuentas, USER y "Mis reservas"; los demás topes (30 días, 5 pendientes —ahora por correo—, 2 horas para cancelar, 3 horas seguidas) siguen.
+
+Pedido del dueño del producto, para parecerse a Deporplaza.
+
+- **Código de reserva** (`RES-` + 8 caracteres de un alfabeto sin 0/O/1/I/L, 32^8 combinaciones): como no hay sesión, el código es la llave para ver y cancelar. Por eso es largo y las consultas se frenan por IP. Un código de 5 dígitos, como el de la referencia, se adivinaría en minutos.
+- **Dos interfaces:** el sitio público y `/admin` (login con JWT, el único uso que queda del login). Sin ruta de registro: el administrador se crea al arrancar (`AdminInicial`) con `ADMIN_EMAIL` y `ADMIN_PASSWORD`, que viven solo en el servidor; si cambias la clave y reinicias, cambia.
+- **Reserva manual y bloqueo de horas** son filas de `reservas` con otro `tipo` (`MANUAL`, `BLOQUEO`), no tablas aparte: así el índice único de la Decisión 4 impide que se pisen entre sí o con una reserva web. Un bloqueo no se ve ni se cancela por código.
+- **Correo de confirmación** por la API de Brevo (sin dependencias; el SMTP suele estar bloqueado en hosts gratuitos). Es opcional y asíncrono: sin `BREVO_API_KEY` y `EMAIL_REMITENTE` no se envía y todo lo demás funciona. Un fallo de envío no cancela la reserva.
+- **Devolución de pago:** no se cobra en línea (Decisión 2), pero si alguien ya pagó y cancela, la pantalla y el correo le piden llamar al administrador para acordar la devolución.
+
+**Consecuencia:** migración `V5` (agrega `codigo` y `tipo`, quita `reservas.user_id` y **borra las cuentas de clientes** de `users`). La API pública no pide token; solo `/api/admin/**` exige ADMIN. Riesgos conocidos: alguien puede escribir el correo de otra persona (le agota sus 5 reservas o le envía correos de confirmación) porque no se verifica el correo; y los límites por IP son en memoria, por instancia.

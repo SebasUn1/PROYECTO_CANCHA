@@ -165,7 +165,7 @@ p { margin: 0 0 8px; }
 .etiquetas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0; }
 .etiquetas li { padding: 3px 11px; border: 1.5px solid var(--linea); border-radius: 99px; font-size: 0.88rem; font-weight: 600; background: var(--papel); }
 
-.reserva { padding-top: 40px; padding-bottom: 140px; scroll-margin-top: 64px; }
+.reserva { padding-top: 40px; padding-bottom: 72px; scroll-margin-top: 64px; }
 .dias { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 14px; }
 .dia {
   flex: 0 0 auto; min-width: 66px; padding: 8px 6px; border: 1.5px solid var(--linea); border-radius: var(--radio);
@@ -177,35 +177,32 @@ p { margin: 0 0 8px; }
 .dia[aria-pressed='true'] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
 .dia[aria-pressed='true'] small { color: #cfd9d3; }
 
-/* Sin overflow-x:auto a propósito: un contenedor con scroll rompe el position:sticky de la cabecera. */
-.grilla-marco { overflow-x: clip; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); margin-top: 8px; }
-.grilla { table-layout: fixed; border-collapse: separate; border-spacing: 0; width: 100%; }
-.grilla th, .grilla td { padding: 4px; }
-.grilla thead th {
-  text-align: left; padding: 12px 10px; font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; line-height: 1;
-  border-bottom: 2px solid var(--tinta); background: var(--papel);
-  position: sticky; top: 65px; z-index: 3; /* queda a la vista bajo el menú mientras se baja por las horas */
-}
-.grilla thead small { display: block; margin-top: 4px; font-family: var(--f-texto); font-weight: 500; font-size: 0.8rem; color: var(--suave); }
-.grilla tbody th {
-  position: sticky; left: 0; z-index: 1; width: 5.2rem; text-align: left; padding-left: 12px; background: var(--papel);
-  font-family: var(--f-display); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums;
-  border-right: 1px solid var(--linea);
-}
-.grilla thead th:first-child { width: 5.2rem; left: 0; z-index: 4; font-size: 1rem; font-family: var(--f-texto); color: var(--suave); }
-.grilla tr.noche th { background: #e6ece7; }
-.turno {
-  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; border-radius: var(--radio);
-  border: 1.5px solid transparent; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.turno.libre { background: var(--cesped-claro); color: var(--cesped-osc); border-color: #a8d5b7; cursor: pointer; }
-.turno.libre:hover { border-color: var(--cesped); }
-.turno.libre[aria-pressed='true'] { background: var(--cesped-osc); border-color: var(--cesped-osc); color: #fff; }
-.turno.ocupada {
-  background: repeating-linear-gradient(-45deg, #e4e9e6 0 6px, #f2f5f3 6px 12px); color: #86928b; font-size: 0.78rem; font-weight: 500;
-}
-.turno.pasada { background: transparent; min-height: 44px; }
+.reserva h2 { font-size: 2rem; margin: 28px 0 4px; }
+.reserva h2:first-child { margin-top: 0; }
+
 .leyenda { margin-top: 14px; }
+
+/* Foto de la sede */
+.sede-cabecera-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 40px; align-items: center; }
+.foto-sede { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio); background: var(--cesped-claro); display: block; }
+.foto-sede-vacia { display: grid; place-items: center; padding: 24px; }
+
+/* Confirmar reserva */
+.modal { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: var(--radio); background: var(--papel); color: var(--tinta); }
+.modal::backdrop { background: rgba(10, 24, 17, 0.6); }
+.modal-cuerpo { padding: 22px 24px 24px; display: grid; gap: 12px; }
+.modal-cuerpo h2 { font-size: 2.2rem; margin: 0; }
+.modal-resumen { margin: 0; display: grid; gap: 4px; padding: 12px 14px; background: var(--cal); border-radius: var(--radio); }
+.modal-resumen div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-resumen dt { color: var(--suave); }
+.modal-resumen dd { margin: 0; font-weight: 700; text-align: right; }
+.modal-pago { padding: 10px 14px; border-left: 6px solid var(--cesped); background: var(--cesped-claro); border-radius: var(--radio); }
+.modal-pago h3 { font-size: 1.2rem; margin-bottom: 2px; }
+.modal-pago p { margin: 0; }
+.modal-total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-weight: 700; }
+.modal-total strong { font-family: var(--f-display); font-weight: 800; font-size: 2.2rem; line-height: 1; }
+.modal-acciones { justify-content: flex-end; margin-top: 0; }
+.campo select, .campo textarea { font: inherit; padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: var(--radio); background: var(--papel); color: var(--tinta); width: 100%; }
 
 .confirmacion {
   margin: 18px 0; padding: 20px 24px; background: var(--cesped-claro); border-left: 8px solid var(--cesped); border-radius: var(--radio);
@@ -213,29 +210,8 @@ p { margin: 0 0 8px; }
 .confirmacion h3 { margin-bottom: 8px; }
 .confirmacion p { margin-bottom: 4px; }
 
-.barra-reserva { position: fixed; inset: auto 0 0 0; z-index: 30; background: var(--tinta); color: #fff; padding: 14px 0; border-top: 4px solid var(--banda); }
-.barra-dentro { display: flex; align-items: center; gap: 24px; justify-content: space-between; }
-.barra-dentro p { margin: 0; }
-.barra-dentro strong, .barra-dentro span { display: block; }
-.barra-dentro span { font-size: 0.92rem; opacity: 0.85; }
-.barra-precio { font-family: var(--f-display); font-weight: 800; font-size: 2.2rem; margin-left: auto !important; }
 
-/* ---------- Mis reservas y agenda ---------- */
-.reservas-lista { list-style: none; margin: 0; padding: 0; }
-.reserva-fila {
-  display: grid; grid-template-columns: 180px 1fr auto; gap: 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--linea);
-}
-.reserva-fila:last-child { border-bottom: 1px solid var(--linea); }
-.reserva-fila.cancelada { opacity: 0.6; }
-.reserva-fecha { font-family: var(--f-display); font-weight: 800; font-size: 2.1rem; line-height: 1; }
-.reserva-hora { font-weight: 700; font-size: 1.1rem; margin-bottom: 2px; }
-.reserva-accion { text-align: right; display: grid; gap: 6px; justify-items: end; max-width: 260px; }
-.reserva-accion .acciones { margin-top: 0; justify-content: flex-end; }
-.estado { padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; font-weight: 700; }
-.estado-ok { background: var(--cesped-claro); color: var(--cesped-osc); }
-.estado-cancelada { background: #e4e9e6; color: var(--suave); }
-.estado-vacio { padding: 8px 0; }
-
+/* ---------- Agenda ---------- */
 .agenda-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
 .agenda-total { font-size: 1.1rem; }
 .agenda-sede { margin-top: 8px; }
@@ -253,12 +229,6 @@ p { margin: 0 0 8px; }
 
 /* ---------- Pantallas chicas ---------- */
 @media (max-width: 600px) {
-  .grilla tbody th, .grilla thead th:first-child { width: 3.6rem; padding-left: 6px; font-size: 1.15rem; }
-  .grilla thead th { font-size: 1.15rem; padding: 10px 4px; }
-  .grilla thead small { font-size: 0.7rem; }
-  .grilla th, .grilla td { padding: 3px; }
-  .turno { font-size: 0.85rem; min-height: 42px; }
-  .turno.ocupada { font-size: 0.68rem; }
 }
 
 @media (max-width: 860px) {
@@ -270,12 +240,120 @@ p { margin: 0 0 8px; }
   .sede-precio { margin: 0; }
   .sede-fila h3 { font-size: 2.2rem; }
   .pasos { grid-template-columns: 1fr; gap: 28px; }
-  .reserva-fila { grid-template-columns: 1fr; gap: 10px; }
-  .reserva-accion { text-align: left; justify-items: start; max-width: none; }
-  .reserva-accion .acciones { justify-content: flex-start; }
   .cabecera-dentro { gap: 14px; }
   .cabecera nav { gap: 14px; }
   .solo-ancho { display: none; }
-  .barra-dentro { gap: 14px; flex-wrap: wrap; }
-  .barra-precio { font-size: 1.8rem; }
+}
+
+@media (max-width: 860px) {
+  .sede-cabecera-grid { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 600px) {
+  .modal-cuerpo { padding: 18px 16px 20px; }
+}
+
+/* ---------- Sede: encabezado centrado y grilla de canchas por horas ---------- */
+.sede-encabezado { padding: 20px 0 8px; text-align: center; border-bottom: 1px solid var(--linea); background: var(--papel); }
+.sede-encabezado .volver { display: inline-block; margin-bottom: 4px; }
+.sede-encabezado .sede-titulo { margin: 6px 0 4px; }
+.sede-direccion { color: var(--suave); margin: 0; font-size: 1.05rem; }
+.etiquetas.centradas, .acciones.centradas { justify-content: center; }
+.foto-ancha { max-width: 760px; aspect-ratio: 16 / 7; margin: 18px auto 20px; }
+
+.fecha-nav { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.fecha-nav input { font: inherit; font-weight: 700; padding: 9px 12px; border: 1.5px solid var(--linea); border-radius: var(--radio); background: var(--papel); color: var(--tinta); }
+.redondo {
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--tinta); background: var(--papel); color: var(--tinta);
+  font-size: 1.6rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px;
+}
+.redondo:hover:not(:disabled) { background: var(--tinta); color: #fff; }
+.redondo:disabled { opacity: 0.35; cursor: not-allowed; }
+.hoy { font: inherit; font-weight: 700; font-size: 0.9rem; padding: 6px 12px; border-radius: var(--radio); border: 0; background: var(--cesped-osc); color: #fff; cursor: pointer; }
+.hoy.activo { cursor: default; opacity: 0.85; }
+
+.leyenda-horas { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; padding: 0; margin: 0 0 16px; font-weight: 600; }
+.leyenda-horas li { display: flex; align-items: center; gap: 8px; }
+.muestra { width: 20px; height: 20px; border-radius: 4px; border: 1.5px solid transparent; display: inline-block; }
+.muestra.libre { background: var(--cesped-claro); border-color: #8fcaa3; }
+.muestra.ocupada { background: #fbe3e3; border-color: #efb4b4; }
+.muestra.elegida { background: var(--cesped-osc); border-color: var(--cesped-osc); }
+
+.grilla-marco { overflow-x: auto; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); }
+.grilla { border-collapse: separate; border-spacing: 0; width: 100%; min-width: calc(5.5rem + var(--columnas, 1) * 8.5rem); }
+.grilla th, .grilla td { padding: 0; }
+.grilla thead th {
+  padding: 12px 8px 14px; text-align: center; color: #fff; font-weight: 700; line-height: 1.15;
+  background: linear-gradient(180deg, var(--cesped) 0%, var(--cesped-osc) 100%);
+}
+.grilla thead th small { display: block; margin-top: 3px; font-weight: 500; opacity: 0.85; font-size: 0.78rem; }
+.grilla-cancha { display: block; font-family: var(--f-display); font-weight: 800; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.01em; }
+.pastilla { display: inline-block; margin-top: 7px; padding: 2px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; background: rgba(0, 0, 0, 0.28); }
+.pastilla.agotada { background: rgba(0, 0, 0, 0.45); }
+.grilla .grilla-hora { width: 5.5rem; position: sticky; left: 0; z-index: 2; }
+.grilla thead .grilla-hora { z-index: 3; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.08em; }
+.grilla tbody .grilla-hora { background: var(--cal); border-right: 1px solid var(--linea); text-align: center; }
+.grilla tbody .grilla-hora span { display: inline-block; padding: 3px 9px; background: var(--papel); border-radius: 5px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.grilla tbody td { border-top: 1px solid var(--linea); border-left: 1px solid var(--linea); height: 62px; }
+.grilla tbody th { border-top: 1px solid var(--linea); }
+.celda { display: grid; place-items: center; width: 100%; height: 100%; min-height: 62px; border: 0; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+.celda.libre { background: var(--cesped-claro); color: var(--cesped-osc); cursor: pointer; }
+.celda.libre:hover { background: #c8e8d3; }
+.celda.libre[aria-pressed='true'] { background: var(--cesped-osc); color: #fff; }
+.celda.ocupada { background: #fbe3e3; color: #d99a9a; font-weight: 600; }
+.celda.pasada { background: var(--cal); }
+
+/* Barra inferior con lo elegido */
+.barra-reserva { position: fixed; inset: auto 0 0 0; z-index: 30; background: var(--cesped-claro); border-top: 3px solid var(--cesped); padding: 12px 0; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.12); }
+.barra-dentro { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.barra-cancha { font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; text-transform: uppercase; color: var(--cesped-osc); }
+.barra-horas, .barra-duracion, .barra-precio { padding: 5px 14px; background: var(--papel); border-radius: 99px; font-weight: 700; }
+.barra-precio { font-family: var(--f-display); font-size: 1.5rem; margin-left: auto; }
+.cerrar { border: 0; background: transparent; font-size: 1.2rem; color: var(--suave); cursor: pointer; padding: 6px 8px; }
+
+/* ---------- Reserva creada / consultar ---------- */
+.reserva-pagina { max-width: 720px; }
+.reserva-tarjeta { background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 28px 24px; text-align: center; }
+.sello { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: var(--cesped); color: #fff; font-size: 2rem; display: grid; place-items: center; }
+.sello.cancelada { background: var(--banda); }
+.reserva-titulo { color: var(--cesped); font-size: clamp(2.4rem, 7vw, 3.4rem); margin: 0 0 6px; }
+.reserva-titulo.cancelada { color: var(--banda); }
+.reserva-detalle { margin: 20px 0; padding: 16px 18px; background: #e8f3f6; border: 1px solid #b8d9e2; border-radius: var(--radio); text-align: left; }
+.reserva-numero { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid #b8d9e2; text-align: center; font-size: 1.15rem; }
+.reserva-numero strong { font-family: var(--f-display); font-size: 1.8rem; letter-spacing: 0.04em; }
+.reserva-detalle dl { margin: 0; display: grid; gap: 6px; }
+.reserva-detalle dl div { display: flex; justify-content: space-between; gap: 12px; }
+.reserva-detalle dt { color: var(--suave); font-weight: 600; }
+.reserva-detalle dd { margin: 0; font-weight: 700; text-align: right; }
+.reserva-precio { color: var(--cesped); font-size: 1.4rem; }
+.aviso { margin: 16px 0; padding: 14px 16px; background: #fff3cd; border: 1px solid #f0d98a; border-radius: var(--radio); }
+.aviso h2 { font-size: 1.5rem; margin-bottom: 6px; }
+.centrado-texto { text-align: center; }
+
+/* ---------- Panel de administración ---------- */
+.cabecera-admin { border-bottom: 3px solid var(--banda); }
+.logo small { font-family: var(--f-texto); font-weight: 600; font-size: 0.8rem; color: var(--suave); margin-left: 6px; }
+.agenda-controles .espaciador { flex: 1; }
+.tabla-marco { overflow-x: auto; }
+.tabla small.bloque { display: block; }
+.tabla code { font-weight: 700; letter-spacing: 0.03em; }
+.fila-cancelada { opacity: 0.55; }
+.fila-bloqueo { background: repeating-linear-gradient(-45deg, #f2f5f3 0 8px, #e8ece9 8px 16px); }
+.insignia { display: inline-block; padding: 2px 9px; border-radius: 3px; font-size: 0.78rem; font-weight: 700; }
+.insignia.cliente { background: var(--cesped-claro); color: var(--cesped-osc); }
+.insignia.manual { background: #e8f3f6; color: #1d5a6b; }
+.insignia.bloqueo { background: #e4e9e6; color: var(--suave); }
+.boton.pequeno { padding: 5px 11px; font-size: 0.85rem; }
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 18px; }
+.filtros .campo { min-width: 140px; }
+.campos-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.estado-vacio { padding: 8px 0; }
+.suave { color: var(--suave); }
+
+@media (max-width: 600px) {
+  .barra-dentro { gap: 8px; }
+  .barra-cancha { font-size: 1.2rem; width: 100%; }
+  .barra-precio { font-size: 1.25rem; }
+  .grilla thead th { padding: 10px 4px 12px; }
+  .grilla-cancha { font-size: 1.05rem; }
+  .reserva { padding-bottom: 120px; }
 }
