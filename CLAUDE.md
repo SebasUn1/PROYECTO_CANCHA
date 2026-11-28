@@ -1,11 +1,14 @@
-# MiApp
+# Cancha Viva
 
-> Plantilla: reemplaza "MiApp" y completa "Qué es" antes de empezar. Claude lee este
-> archivo al comenzar cada sesión, así que lo que esté aquí no hace falta repetirlo.
+> Claude lee este archivo al comenzar cada sesión, así que lo que esté aquí no hace falta repetirlo.
 
 ## Qué es
-Una línea sobre la aplicación. Usuarios y roles: USER (cualquiera que se registra),
-ADMIN (se asigna por SQL). Qué NO es (fuera de alcance): ...
+Web para promocionar y reservar canchas de fútbol sintético por hora, con 4 sedes en 4
+distritos de Lima. Ver sedes y horarios es público; reservar pide cuenta.
+Roles: USER (cualquiera que se registra), ADMIN (se asigna por SQL; ve la agenda del día).
+Qué NO es (por ahora): no cobra en línea (se paga en el local), no envía avisos por
+WhatsApp/correo, no tiene panel para editar sedes ni precios (se cambian con migraciones).
+Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.
 
 ## Stack (no cambiar sin preguntar)
 - Backend: Java 17, Spring Boot 4, Spring Security + JWT, JPA, PostgreSQL 16, Flyway
@@ -13,20 +16,22 @@ ADMIN (se asigna por SQL). Qué NO es (fuera de alcance): ...
 - Infra: Docker, GitHub Actions, Neon (BD) + Render (backend) + Vercel (frontend)
 
 ## Estructura
-- `backend/src/main/java/com/miapp/`
+- `backend/src/main/java/com/cancha/`
   - `controller/` endpoints REST (solo traducen HTTP ↔ servicio)
   - `service/` reglas de negocio y PERMISOS
   - `repository/` Spring Data JPA · `model/` entidades · `dto/` requests y respuestas
   - `config/` seguridad, CORS, errores, excepciones
 - `backend/src/main/resources/db/migration/` migraciones Flyway
 - `frontend/src/` → `api/` (una función por endpoint), `auth/`, `pages/`, `components/`, `layouts/`, `hooks/`, `utils/`, `styles/`
-- `docs/` decisiones y despliegue
+- `frontend/dev/` API de demostración en memoria (`npm run demo`), solo para diseñar sin Java ni Docker
+- `docs/` decisiones, backend (qué hace y qué exigirá cada función futura) y despliegue
 
 ## Comandos
 - Backend: `cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` (API en :8080, necesita la BD)
 - Tests backend: `cd backend && ./mvnw verify` (necesita Docker: Testcontainers)
 - Frontend: `cd frontend && npm run dev` (:5173, proxy de /api al 8080) · `npm run lint` · `npm test` · `npm run build`
 - Todo junto: `docker compose up --build` → http://localhost:3000
+- Solo diseño, sin Java ni Docker: `cd frontend && npm run demo` (`MOCK_HORA=17` simula la hora)
 
 ## Reglas
 - Toda respuesta de error de la API es `{"error": "mensaje"}` en español; se lanza
@@ -37,6 +42,9 @@ ADMIN (se asigna por SQL). Qué NO es (fuera de alcance): ...
 - Cada endpoint nuevo lleva su test de integración (extender `IntegracionTest`).
 - El frontend llama siempre a rutas relativas `/api/...` mediante `src/api/client.js`.
 - Secretos solo por variables de entorno. Nunca en el código ni en el repo.
+- Si cambias un endpoint o un DTO, actualiza también `frontend/dev/mock-api.mjs` (si no, la demo miente).
+- La hora del negocio es America/Lima: en el backend se usa el `Clock` inyectado, nunca `LocalDate.now()` suelto.
+- Si cambias precios o datos de las sedes, es una migración nueva (V4, V5...), no editar V3.
 - Comentarios explican el porqué, no el qué.
 - Antes de commitear: lint, tests y build en verde. Un cambio por commit.
 

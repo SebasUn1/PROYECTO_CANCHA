@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api/auth'
 import { useAuth } from '../auth/AuthContext'
 import Campo from '../components/Campo'
@@ -7,6 +7,8 @@ import Campo from '../components/Campo'
 export default function LoginPage() {
   const auth = useAuth()
   const navigate = useNavigate()
+  // Si vino desde una reserva a medias, vuelve ahí en vez de ir a "Mis reservas".
+  const destino = useLocation().state?.from ?? '/mis-reservas'
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -19,7 +21,7 @@ export default function LoginPage() {
     setEnviando(true)
     try {
       auth.login(await login(form))
-      navigate('/panel', { replace: true })
+      navigate(destino, { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -40,7 +42,7 @@ export default function LoginPage() {
           {enviando ? 'Ingresando…' : 'Ingresar'}
         </button>
         <p className="nota">
-          ¿No tienes cuenta? <Link to="/registro">Créala aquí</Link>
+          ¿No tienes cuenta? <Link to="/registro" state={{ from: destino }}>Créala aquí</Link>
         </p>
       </form>
     </div>

@@ -1,84 +1,281 @@
-/* Estilos base. Cambia las variables para darle tu marca. */
+/*
+ * Cancha Viva. Una idea visual: la banda roja en diagonal de la camiseta, y una
+ * grilla de turnos como la pizarra que cuelga en la puerta de la cancha. Todo lo
+ * demás se mantiene quieto: blanco, verde césped solo para lo libre, tinta oscura.
+ * Cambia las variables de :root para cambiar la marca.
+ */
 :root {
-  --color-primario: #1f3a68;
-  --color-texto: #1d2433;
-  --color-suave: #5b6478;
-  --color-borde: #dde2ea;
-  --color-fondo: #f5f7fa;
-  --color-error: #b42318;
-  --radio: 10px;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: var(--color-texto);
-  background: var(--color-fondo);
+  --cal: #edf1ed;
+  --papel: #ffffff;
+  --tinta: #13231b;
+  --suave: #566660;
+  --linea: #cdd7d0;
+  --cesped: #1a7a46;
+  --cesped-osc: #0d3a26;
+  --cesped-claro: #e0f1e6;
+  --banda: #d1202f;
+  --banda-osc: #a5161f;
+  --radio: 4px;
+  --f-display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --f-texto: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--f-texto);
+  color: var(--tinta);
+  background: var(--cal);
+  line-height: 1.5;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-h1 { margin: 0 0 16px; font-size: 1.5rem; }
+a { color: inherit; }
+img, svg { max-width: 100%; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 800; line-height: 1; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: 2.6rem; margin-bottom: 20px; }
+h2 { font-size: clamp(2rem, 4vw, 3rem); }
+h3 { font-size: 1.6rem; }
+p { margin: 0 0 8px; }
 
-.arranque, .centrado {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+:focus-visible { outline: 3px solid var(--banda); outline-offset: 2px; }
+
+.contenedor { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.suave { color: var(--suave); }
+.solo-lectores {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+
+/* ---------- Estructura ---------- */
+.sitio { min-height: 100vh; display: flex; flex-direction: column; }
+.sitio main { flex: 1; }
+.arranque, .centrado { min-height: 60vh; display: grid; place-items: center; padding: 24px; }
+.seccion { padding: 64px 0; }
+.seccion-blanca { background: var(--papel); border-top: 1px solid var(--linea); }
+.seccion-intro { color: var(--suave); max-width: 56ch; margin-top: 12px; }
+.subtitulo { font-size: 1.9rem; margin: 40px 0 8px; }
+
+/* ---------- Botones y formularios ---------- */
+.boton {
+  display: inline-block; text-align: center; text-decoration: none; cursor: pointer;
+  padding: 10px 18px; border-radius: var(--radio); border: 2px solid var(--banda);
+  background: var(--banda); color: #fff; font: inherit; font-weight: 700; line-height: 1.2;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.boton:hover { background: var(--banda-osc); border-color: var(--banda-osc); }
+.boton:disabled { opacity: 0.6; cursor: default; }
+.boton.secundario { background: transparent; color: var(--tinta); border-color: var(--tinta); }
+.boton.secundario:hover { background: var(--tinta); color: #fff; }
+.boton.peligro { background: var(--tinta); border-color: var(--tinta); }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.error { color: var(--banda-osc); font-weight: 600; margin: 0; }
+.nota { color: var(--suave); font-size: 0.9rem; margin: 0; }
 
 .tarjeta {
-  width: 100%;
-  max-width: 380px;
-  background: #fff;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
-  padding: 32px;
-  display: grid;
-  gap: 14px;
+  width: 100%; max-width: 400px; background: var(--papel); border: 1px solid var(--linea);
+  border-top: 6px solid var(--banda); border-radius: var(--radio); padding: 32px; display: grid; gap: 14px;
+}
+.tarjeta h1 { margin: 0; }
+.campo { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+.campo input, .agenda-controles input {
+  padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: var(--radio); font: inherit; background: #fff;
 }
 
-.campo { display: grid; gap: 6px; font-size: 0.9rem; }
-.campo input {
-  padding: 10px 12px;
-  border: 1px solid var(--color-borde);
-  border-radius: 8px;
-  font: inherit;
+/* ---------- Cabecera y pie ---------- */
+.cabecera { position: sticky; top: 0; z-index: 20; background: var(--papel); border-bottom: 1px solid var(--linea); }
+.cabecera-dentro { display: flex; align-items: center; gap: 28px; min-height: 64px; }
+.logo {
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+  font-family: var(--f-display); font-weight: 800; font-size: 1.7rem; line-height: 1;
+}
+.logo::before { content: ''; width: 9px; height: 24px; background: var(--banda); transform: skewX(-22deg); }
+.cabecera nav { display: flex; gap: 22px; flex: 1; }
+.cabecera nav a { text-decoration: none; font-weight: 600; padding: 6px 0; border-bottom: 2px solid transparent; }
+.cabecera nav a:hover, .cabecera nav a.active { border-bottom-color: var(--banda); }
+.cabecera-usuario { display: flex; align-items: center; gap: 14px; font-weight: 600; }
+.cabecera-usuario a:not(.boton) { text-decoration: none; }
+.cabecera-usuario .boton { padding: 7px 14px; }
+
+.pie { background: var(--cesped-osc); color: #d5e8dc; padding: 40px 0; }
+.pie-dentro p { margin: 0 0 6px; }
+.pie-marca { font-family: var(--f-display); font-weight: 800; font-size: 1.8rem; color: #fff; }
+.pie a { color: #fff; }
+.pie-nota { font-size: 0.85rem; opacity: 0.8; }
+
+/* ---------- La banda: el motivo de la marca ---------- */
+.con-banda { position: relative; overflow: hidden; background: var(--papel); border-bottom: 1px solid var(--linea); }
+.con-banda::before {
+  content: ''; position: absolute; top: -30%; right: 14%; width: clamp(80px, 13vw, 180px); height: 170%;
+  background: var(--banda); transform: rotate(-26deg); pointer-events: none;
+}
+.con-banda > .contenedor { position: relative; z-index: 1; }
+
+/* ---------- Portada ---------- */
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 56px; align-items: center; padding: 64px 0 72px; }
+.hero h1 { font-size: clamp(3.6rem, 9.5vw, 8rem); line-height: 0.86; margin-bottom: 24px; max-width: 7ch; }
+.hero-texto { font-size: 1.15rem; max-width: 40ch; }
+
+.pizarra { background: var(--cesped-osc); color: #fff; padding: 22px 24px 8px; border-radius: var(--radio); }
+.pizarra header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; }
+.pizarra h2 { font-size: 2.2rem; }
+.pizarra header span { font-weight: 600; opacity: 0.85; }
+.pizarra ul { list-style: none; margin: 0; padding: 0; }
+.pizarra li { display: grid; gap: 8px; padding: 14px 0 16px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.pizarra-sede { font-family: var(--f-display); font-weight: 800; font-size: 1.7rem; line-height: 1; text-decoration: none; }
+.pizarra-sede:hover { text-decoration: underline; }
+.pizarra-horas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hora-pill {
+  font-family: var(--f-display); font-weight: 700; font-size: 1.3rem; line-height: 1; letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums; text-decoration: none; padding: 6px 11px; border-radius: 3px;
+  border: 1.5px solid rgba(255, 255, 255, 0.6); color: #fff;
+}
+.hora-pill:hover, .hora-pill.proxima { background: #f4f7f2; color: var(--cesped-osc); border-color: #f4f7f2; }
+.hora-pill.proxima:hover { background: #fff; }
+.pizarra-mas, .pizarra-vacia { font-size: 0.9rem; opacity: 0.85; }
+.pizarra-espera { min-height: 280px; display: grid; place-items: center; }
+.pizarra-espera .nota, .pizarra-espera .error { color: #d5e8dc; }
+
+.sedes-lista { list-style: none; padding: 0; margin: 32px 0 0; }
+.sede-fila { display: grid; grid-template-columns: 200px 1fr auto; gap: 32px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linea); }
+.sede-fila:last-child { border-bottom: 1px solid var(--linea); }
+.sede-fila h3 { font-size: 2.8rem; margin-bottom: 6px; }
+.sede-fila h3 a { text-decoration: none; }
+.sede-fila h3 a:hover { color: var(--banda); }
+.sede-fila p { margin-bottom: 2px; }
+.sede-accion { text-align: right; }
+.sede-precio { font-family: var(--f-display); font-weight: 800; font-size: 1.9rem; line-height: 1; margin-bottom: 10px; }
+.sede-precio small { font-family: var(--f-texto); font-weight: 500; font-size: 0.85rem; color: var(--suave); }
+
+.dibujo-cancha { width: 100%; height: auto; display: block; }
+.dibujo-cesped { fill: var(--cesped-claro); }
+.dibujo-lineas { fill: none; stroke: var(--cesped); stroke-width: 1.6; }
+.dibujo-punto { fill: var(--cesped); stroke: none; }
+
+.pasos { list-style: none; padding: 0; margin: 32px 0 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.paso-numero { display: block; font-family: var(--f-display); font-weight: 800; font-size: 5rem; line-height: 0.85; color: var(--banda); margin-bottom: 10px; }
+.pasos h3 { margin-bottom: 8px; }
+.pasos p { color: var(--suave); max-width: 32ch; }
+
+/* ---------- Página de una sede ---------- */
+.sede-cabecera { padding: 24px 0 32px; }
+/* Más angosta que en la portada: aquí lo importante es la grilla, no la marca. */
+.sede-cabecera.con-banda::before { width: clamp(48px, 7vw, 96px); right: 8%; top: -50%; height: 200%; }
+.volver { font-weight: 600; font-size: 0.9rem; }
+.sede-titulo { font-size: clamp(3rem, 7vw, 5rem); line-height: 0.88; margin: 10px 0 6px; }
+.sede-nombre { font-weight: 700; font-size: 1.1rem; }
+.sede-datos { margin: 10px 0; }
+.sede-datos p { margin: 0; }
+.sede-descripcion { max-width: 52ch; }
+.etiquetas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 12px 0 0; }
+.etiquetas li { padding: 3px 11px; border: 1.5px solid var(--linea); border-radius: 99px; font-size: 0.88rem; font-weight: 600; background: var(--papel); }
+
+.reserva { padding-top: 40px; padding-bottom: 140px; scroll-margin-top: 64px; }
+.dias { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 14px; }
+.dia {
+  flex: 0 0 auto; min-width: 66px; padding: 8px 6px; border: 1.5px solid var(--linea); border-radius: var(--radio);
+  background: var(--papel); font: inherit; text-align: center; cursor: pointer; color: var(--tinta);
+}
+.dia small { display: block; font-size: 0.75rem; font-weight: 600; color: var(--suave); }
+.dia strong { display: block; font-family: var(--f-display); font-weight: 800; font-size: 1.9rem; line-height: 1; }
+.dia:hover { border-color: var(--tinta); }
+.dia[aria-pressed='true'] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.dia[aria-pressed='true'] small { color: #cfd9d3; }
+
+/* Sin overflow-x:auto a propósito: un contenedor con scroll rompe el position:sticky de la cabecera. */
+.grilla-marco { overflow-x: clip; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); margin-top: 8px; }
+.grilla { table-layout: fixed; border-collapse: separate; border-spacing: 0; width: 100%; }
+.grilla th, .grilla td { padding: 4px; }
+.grilla thead th {
+  text-align: left; padding: 12px 10px; font-family: var(--f-display); font-weight: 800; font-size: 1.5rem; line-height: 1;
+  border-bottom: 2px solid var(--tinta); background: var(--papel);
+  position: sticky; top: 65px; z-index: 3; /* queda a la vista bajo el menú mientras se baja por las horas */
+}
+.grilla thead small { display: block; margin-top: 4px; font-family: var(--f-texto); font-weight: 500; font-size: 0.8rem; color: var(--suave); }
+.grilla tbody th {
+  position: sticky; left: 0; z-index: 1; width: 5.2rem; text-align: left; padding-left: 12px; background: var(--papel);
+  font-family: var(--f-display); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--linea);
+}
+.grilla thead th:first-child { width: 5.2rem; left: 0; z-index: 4; font-size: 1rem; font-family: var(--f-texto); color: var(--suave); }
+.grilla tr.noche th { background: #e6ece7; }
+.turno {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; border-radius: var(--radio);
+  border: 1.5px solid transparent; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.turno.libre { background: var(--cesped-claro); color: var(--cesped-osc); border-color: #a8d5b7; cursor: pointer; }
+.turno.libre:hover { border-color: var(--cesped); }
+.turno.libre[aria-pressed='true'] { background: var(--cesped-osc); border-color: var(--cesped-osc); color: #fff; }
+.turno.ocupada {
+  background: repeating-linear-gradient(-45deg, #e4e9e6 0 6px, #f2f5f3 6px 12px); color: #86928b; font-size: 0.78rem; font-weight: 500;
+}
+.turno.pasada { background: transparent; min-height: 44px; }
+.leyenda { margin-top: 14px; }
+
+.confirmacion {
+  margin: 18px 0; padding: 20px 24px; background: var(--cesped-claro); border-left: 8px solid var(--cesped); border-radius: var(--radio);
+}
+.confirmacion h3 { margin-bottom: 8px; }
+.confirmacion p { margin-bottom: 4px; }
+
+.barra-reserva { position: fixed; inset: auto 0 0 0; z-index: 30; background: var(--tinta); color: #fff; padding: 14px 0; border-top: 4px solid var(--banda); }
+.barra-dentro { display: flex; align-items: center; gap: 24px; justify-content: space-between; }
+.barra-dentro p { margin: 0; }
+.barra-dentro strong, .barra-dentro span { display: block; }
+.barra-dentro span { font-size: 0.92rem; opacity: 0.85; }
+.barra-precio { font-family: var(--f-display); font-weight: 800; font-size: 2.2rem; margin-left: auto !important; }
+
+/* ---------- Mis reservas y agenda ---------- */
+.reservas-lista { list-style: none; margin: 0; padding: 0; }
+.reserva-fila {
+  display: grid; grid-template-columns: 180px 1fr auto; gap: 24px; align-items: center; padding: 20px 0; border-top: 1px solid var(--linea);
+}
+.reserva-fila:last-child { border-bottom: 1px solid var(--linea); }
+.reserva-fila.cancelada { opacity: 0.6; }
+.reserva-fecha { font-family: var(--f-display); font-weight: 800; font-size: 2.1rem; line-height: 1; }
+.reserva-hora { font-weight: 700; font-size: 1.1rem; margin-bottom: 2px; }
+.reserva-accion { text-align: right; display: grid; gap: 6px; justify-items: end; max-width: 260px; }
+.reserva-accion .acciones { margin-top: 0; justify-content: flex-end; }
+.estado { padding: 3px 10px; border-radius: 3px; font-size: 0.82rem; font-weight: 700; }
+.estado-ok { background: var(--cesped-claro); color: var(--cesped-osc); }
+.estado-cancelada { background: #e4e9e6; color: var(--suave); }
+.estado-vacio { padding: 8px 0; }
+
+.agenda-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.agenda-total { font-size: 1.1rem; }
+.agenda-sede { margin-top: 8px; }
+.tabla { width: 100%; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linea); }
+.tabla th, .tabla td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linea); font-variant-numeric: tabular-nums; }
+.tabla th { background: var(--cal); font-size: 0.85rem; }
+
+/* ---------- Movimiento: una sola entrada al abrir la portada ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .hero.con-banda::before { animation: banda-entra 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .pizarra li { animation: fila-entra 0.5s ease-out both; animation-delay: calc(0.35s + var(--i, 0) * 0.1s); }
+  @keyframes banda-entra { from { transform: translateX(-140px) rotate(-26deg); opacity: 0; } }
+  @keyframes fila-entra { from { opacity: 0; transform: translateY(10px); } }
 }
 
-.boton {
-  display: inline-block;
-  text-align: center;
-  text-decoration: none;
-  padding: 10px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--color-primario);
-  background: var(--color-primario);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
+/* ---------- Pantallas chicas ---------- */
+@media (max-width: 600px) {
+  .grilla tbody th, .grilla thead th:first-child { width: 3.6rem; padding-left: 6px; font-size: 1.15rem; }
+  .grilla thead th { font-size: 1.15rem; padding: 10px 4px; }
+  .grilla thead small { font-size: 0.7rem; }
+  .grilla th, .grilla td { padding: 3px; }
+  .turno { font-size: 0.85rem; min-height: 42px; }
+  .turno.ocupada { font-size: 0.68rem; }
 }
-.boton:disabled { opacity: 0.6; cursor: default; }
-.boton.secundario { background: #fff; color: var(--color-primario); }
 
-.acciones { display: flex; gap: 10px; }
-.error { color: var(--color-error); margin: 0; }
-.nota { color: var(--color-suave); font-size: 0.9rem; margin: 0; }
-
-.layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
-.layout-menu { background: var(--color-primario); color: #fff; padding: 24px 16px; }
-.layout-menu .marca { font-weight: 700; font-size: 1.2rem; margin-bottom: 24px; }
-.layout-menu nav { display: grid; gap: 4px; }
-.layout-menu a { color: #fff; text-decoration: none; padding: 8px 12px; border-radius: 8px; opacity: 0.8; }
-.layout-menu a.active { background: rgba(255, 255, 255, 0.15); opacity: 1; }
-.layout-cabecera {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 24px;
-  background: #fff;
-  border-bottom: 1px solid var(--color-borde);
-}
-.layout-cabecera small { color: var(--color-suave); margin-left: 6px; }
-.layout-contenido { padding: 32px; }
-
-@media (max-width: 720px) {
-  .layout { grid-template-columns: 1fr; }
+@media (max-width: 860px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 48px; }
+  /* En móvil la banda es solo un acento en la esquina: de otro modo cruza el texto. */
+  .con-banda::before, .sede-cabecera.con-banda::before { top: -70px; right: 5%; width: 40px; height: 210px; }
+  .sede-fila { grid-template-columns: 110px 1fr; gap: 16px 20px; }
+  .sede-accion { grid-column: 1 / -1; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sede-precio { margin: 0; }
+  .sede-fila h3 { font-size: 2.2rem; }
+  .pasos { grid-template-columns: 1fr; gap: 28px; }
+  .reserva-fila { grid-template-columns: 1fr; gap: 10px; }
+  .reserva-accion { text-align: left; justify-items: start; max-width: none; }
+  .reserva-accion .acciones { justify-content: flex-start; }
+  .cabecera-dentro { gap: 14px; }
+  .cabecera nav { gap: 14px; }
+  .solo-ancho { display: none; }
+  .barra-dentro { gap: 14px; flex-wrap: wrap; }
+  .barra-precio { font-size: 1.8rem; }
 }

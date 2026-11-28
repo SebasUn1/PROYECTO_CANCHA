@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { register } from '../api/auth'
 import { useAuth } from '../auth/AuthContext'
 import Campo from '../components/Campo'
@@ -8,6 +8,7 @@ import evaluarContrasena from '../utils/fuerzaContrasena'
 export default function RegistroPage() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const destino = useLocation().state?.from ?? '/mis-reservas'
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -21,7 +22,7 @@ export default function RegistroPage() {
     setEnviando(true)
     try {
       auth.login(await register(form))
-      navigate('/panel', { replace: true })
+      navigate(destino, { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -50,7 +51,7 @@ export default function RegistroPage() {
           {enviando ? 'Creando…' : 'Crear cuenta'}
         </button>
         <p className="nota">
-          ¿Ya tienes cuenta? <Link to="/login">Ingresa</Link>
+          ¿Ya tienes cuenta? <Link to="/login" state={{ from: destino }}>Ingresa</Link>
         </p>
       </form>
     </div>

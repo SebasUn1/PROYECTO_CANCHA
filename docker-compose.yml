@@ -12,7 +12,7 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: ""
-    image: miapp-frontend:local
+    image: cancha-frontend:local
     ports:
       - "3000:80"
     environment:
@@ -23,14 +23,14 @@ services:
   backend:
     build:
       context: ./backend
-    image: miapp-backend:local
+    image: cancha-backend:local
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: miapp
-      DB_USER: miapp
-      DB_PASSWORD: ${DB_PASSWORD-miapp}
-      JWT_SECRET: ${JWT_SECRET-miapp-clave-local-de-desarrollo-2026-publica}
+      DB_NAME: cancha
+      DB_USER: cancha
+      DB_PASSWORD: ${DB_PASSWORD-cancha}
+      JWT_SECRET: ${JWT_SECRET-cancha-clave-local-de-desarrollo-2026-publica}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
     depends_on:
       db:
@@ -39,19 +39,19 @@ services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: miapp
-      POSTGRES_USER: miapp
-      POSTGRES_PASSWORD: ${DB_PASSWORD-miapp}
+      POSTGRES_DB: cancha
+      POSTGRES_USER: cancha
+      POSTGRES_PASSWORD: ${DB_PASSWORD-cancha}
     # Descomenta para conectarte con DBeaver/pgAdmin o para correr el backend fuera de Docker:
     # ports:
     #   - "5432:5432"
     volumes:
-      - miapp-db-data:/var/lib/postgresql/data
+      - cancha-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U miapp -d miapp"]
+      test: ["CMD-SHELL", "pg_isready -U cancha -d cancha"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  miapp-db-data:
+  cancha-db-data:
