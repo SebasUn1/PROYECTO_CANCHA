@@ -97,6 +97,9 @@ Las 4 sedes, sus 10 canchas, precios, direcciones y teléfonos son de **demostra
 con una migración nueva (`V6__...`); no se edita una migración ya aplicada. El nombre de
 la marca y el WhatsApp están en `frontend/src/config/marca.js`.
 
+Para ver el panel con vida hay reservas **simuladas** en `docs/datos-simulados.sql` (no es una
+migración: se ejecuta a mano y nunca llega sola a producción; las instrucciones están en el archivo).
+
 ## Más
 
 - `docs/backend.md`: qué hace el backend y cuándo hace falta cada pieza.
