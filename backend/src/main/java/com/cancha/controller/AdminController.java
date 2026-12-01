@@ -61,6 +61,12 @@ public class AdminController {
         return reservaService.bloquear(request);
     }
 
+    /** Confirma el pago de una reserva de la web (con todas sus horas) y avisa al cliente por correo. */
+    @PostMapping("/reservas/{id}/confirmar")
+    public ReservaDto confirmar(@PathVariable Long id) {
+        return reservaService.confirmarComoAdmin(id);
+    }
+
     /** Cancela una reserva o quita un bloqueo (con todas sus horas). */
     @DeleteMapping("/reservas/{id}")
     public ReservaDto cancelar(@PathVariable Long id) {

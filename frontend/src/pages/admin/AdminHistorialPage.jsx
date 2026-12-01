@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { cancelarComoAdmin, historial } from '../../api/admin'
+import { cancelarComoAdmin, confirmarPago, historial } from '../../api/admin'
 import { listarSedes } from '../../api/sedes'
 import EstadoCarga from '../../components/EstadoCarga'
 import TablaReservas from '../../components/admin/TablaReservas'
 import { useCarga } from '../../hooks/useCarga'
-import { hoyEnLima, sumarDias } from '../../utils/fechas'
+import { hoyEnLima, soles, sumarDias } from '../../utils/fechas'
 
 /** Todas las reservas de un rango de fechas, canceladas incluidas, con filtros. */
 export default function AdminHistorialPage() {
@@ -18,9 +18,20 @@ export default function AdminHistorialPage() {
 
   const cambiar = (e) => setFiltros({ ...filtros, [e.target.name]: e.target.value })
 
+  async function confirmar(r) {
+    if (!window.confirm(`¿Marcar como PAGADA la reserva ${r.codigo} de ${r.cliente} (${soles(r.precio)})? Ya debes haber verificado el comprobante. Le avisaremos por correo.`)) return
+    setError('')
+    try {
+      await confirmarPago(r.id)
+      lista.recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   async function cancelar(r) {
     const que = r.tipo === 'BLOQUEO' ? 'el bloqueo' : `la reserva ${r.codigo} de ${r.cliente}`
-    if (!window.confirm(`¿Cancelar ${que}?`)) return
+    if (!window.confirm(`¿Anular ${que}? Las horas quedarán libres.`)) return
     setError('')
     try {
       await cancelarComoAdmin(r.id)
@@ -46,8 +57,10 @@ export default function AdminHistorialPage() {
         <label className="campo" htmlFor="h-estado"><span>Estado</span>
           <select id="h-estado" name="estado" value={filtros.estado} onChange={cambiar}>
             <option value="">Todos</option>
-            <option value="CONFIRMADA">Confirmadas</option>
-            <option value="CANCELADA">Canceladas</option>
+            <option value="PENDIENTE">Por pagar</option>
+            <option value="CONFIRMADA">Pagadas</option>
+            <option value="CANCELADA">Anuladas</option>
+            <option value="EXPIRADA">Vencidas (sin pago)</option>
           </select></label>
         <label className="campo" htmlFor="h-q"><span>Buscar</span>
           <input id="h-q" name="q" value={filtros.q} onChange={cambiar} placeholder="Código, nombre o teléfono" /></label>
@@ -62,7 +75,7 @@ export default function AdminHistorialPage() {
           : (
             <>
               <p className="nota">{lista.datos.length} {lista.datos.length === 1 ? 'resultado' : 'resultados'} (máximo 500; el rango puede abarcar hasta 92 días).</p>
-              <TablaReservas filas={lista.datos} mostrarFecha onCancelar={cancelar} />
+              <TablaReservas filas={lista.datos} mostrarFecha onCancelar={cancelar} onConfirmar={confirmar} />
             </>
           )
       )}

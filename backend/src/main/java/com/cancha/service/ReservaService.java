@@ -3,6 +3,7 @@ package com.cancha.service;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -15,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +48,7 @@ public class ReservaService {
 
     /** Cuántos días hacia adelante puede reservar un cliente. */
     static final int DIAS_ADELANTE = 30;
-    /** Cuántas reservas pendientes puede tener un mismo correo (sin pago, evita acaparar). */
+    /** Cuántas reservas por jugar (por pagar o ya pagadas) puede tener un mismo correo: evita acaparar horarios. */
     static final int MAX_PENDIENTES = 5;
     /** Con menos de estas horas de anticipación el cliente ya no cancela desde la web: llama a la sede. */
     static final int HORAS_PARA_CANCELAR = 2;
@@ -60,17 +62,23 @@ public class ReservaService {
     private static final int LARGO_CODIGO = 8;
     private static final SecureRandom AZAR = new SecureRandom();
 
+    /** Estados que ocupan el horario: lo que espera pago y lo ya pagado. */
+    private static final List<EstadoReserva> OCUPAN = List.of(EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA);
+
     private final ReservaRepository reservaRepository;
     private final CanchaRepository canchaRepository;
     private final EmailService emailService;
     private final Clock reloj;
+    private final int minutosPago;
 
     public ReservaService(ReservaRepository reservaRepository, CanchaRepository canchaRepository,
-                          EmailService emailService, Clock reloj) {
+                          EmailService emailService, Clock reloj,
+                          @Value("${app.reserva.minutos-pago:120}") int minutosPago) {
         this.reservaRepository = reservaRepository;
         this.canchaRepository = canchaRepository;
         this.emailService = emailService;
         this.reloj = reloj;
+        this.minutosPago = minutosPago;
     }
 
     // ------------------------------------------------------------------ cliente
@@ -97,65 +105,124 @@ public class ReservaService {
         String email = req.email().trim().toLowerCase(Locale.ROOT);
         String telefono = req.telefono().trim();
 
+        // Lo vencido se libera antes de contar, para que no le estorbe a quien ya no tiene nada pendiente.
+        expirarVencidas();
         // Sin cuenta no hay a quién contarle las reservas: se cuentan por correo.
         long pendientes = reservaRepository
-            .findByEmailContactoAndEstadoAndFechaGreaterThanEqual(email, EstadoReserva.CONFIRMADA, hoy).stream()
+            .findByEmailContactoAndEstadoInAndFechaGreaterThanEqual(email, OCUPAN, hoy).stream()
             .filter(r -> r.getTipo() == TipoReserva.CLIENTE && r.inicio().isAfter(ahora))
             .map(Reserva::getGrupo).distinct().count();
         if (pendientes >= MAX_PENDIENTES) {
             throw new IllegalArgumentException("Ya tienes " + MAX_PENDIENTES
-                + " reservas pendientes con ese correo. Cancela una o espera a jugarla para reservar otra");
+                + " reservas por jugar con ese correo. Cancela una o espera a jugarla para reservar otra");
         }
 
         List<Reserva> filas = apartar(cancha, req.fecha(), hora, duracion, TipoReserva.CLIENTE, nombre, email,
             telefono, vacioANull(req.notas()), "Ese horario ya fue reservado. Elige otro");
-        ReservaDto dto = dto(filas, ahora, false);
+        ReservaDto dto = dto(filas, false);
+        avisarPorCorreo(dto, nombre, email);
+        return dto;
+    }
 
-        // Se avisa por correo solo cuando la reserva ya quedó guardada de verdad.
+    /** Un cliente avisa que pagó cuando el administrador lo confirma: aquí se cierra el ciclo del pago. */
+    public ReservaDto confirmarComoAdmin(Long id) {
+        Reserva reserva = reservaRepository.detalle(id)
+            .orElseThrow(() -> new NotFoundException("No encontramos esa reserva"));
+        List<Reserva> filas = reservaRepository.delGrupo(reserva.getGrupo());
+        Reserva primera = filas.get(0);
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        EstadoReserva estado = primera.estadoA(Instant.now(reloj));
+        if (estado == EstadoReserva.CONFIRMADA) {
+            throw new IllegalArgumentException("Esa reserva ya estaba confirmada");
+        }
+        if (estado == EstadoReserva.CANCELADA) {
+            throw new IllegalArgumentException("Esa reserva fue cancelada: no se puede confirmar");
+        }
+        if (!primera.inicio().isAfter(ahora)) {
+            throw new IllegalArgumentException("No se puede confirmar una reserva que ya empezó");
+        }
+        // Si el plazo venció pero el horario sigue libre, se acepta: el cliente pudo pagar a tiempo y
+        // el comprobante llegar tarde. Si otra persona ya lo tomó, el índice único lo impide.
+        filas.forEach(Reserva::confirmar);
+        try {
+            reservaRepository.saveAllAndFlush(filas);
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalArgumentException("Ese horario ya lo tomó otra persona: no se puede confirmar");
+        }
+        ReservaDto dto = dto(filas, true);
+        if (primera.getEmailContacto() != null) {
+            avisarPorCorreo(dto, primera.getNombreContacto(), primera.getEmailContacto());
+        }
+        return dto;
+    }
+
+    /**
+     * Libera los horarios de reservas cuyo plazo de pago venció. Lo llama una tarea cada
+     * minuto y, además, cada vez que se aparta un horario, para no esperar a la tarea.
+     */
+    public int expirarVencidas() {
+        return reservaRepository.expirarVencidas(Instant.now(reloj));
+    }
+
+    /** Se avisa por correo solo cuando la reserva ya quedó guardada de verdad. */
+    private void avisarPorCorreo(ReservaDto dto, String nombre, String email) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 emailService.enviarConfirmacion(dto, nombre, email);
             }
         });
-        return dto;
     }
 
     /** La reserva de un cliente, por su código. Sin datos de contacto. */
     @Transactional(readOnly = true)
     public ReservaDto ver(String codigo) {
         List<Reserva> filas = delCliente(codigo);
-        return dto(filas, LocalDateTime.now(reloj), false);
+        return dto(filas, false);
     }
 
     public ReservaDto cancelarPorCodigo(String codigo) {
         List<Reserva> filas = delCliente(codigo);
         Reserva primera = filas.get(0);
-        if (primera.getEstado() == EstadoReserva.CANCELADA) {
-            throw new IllegalArgumentException("Esa reserva ya estaba cancelada");
-        }
+        verificarCancelable(primera);
         LocalDateTime ahora = LocalDateTime.now(reloj);
         if (!primera.inicio().isAfter(ahora)) {
             throw new IllegalArgumentException("No se puede cancelar una reserva que ya empezó");
         }
-        if (!cancelable(primera, ahora)) {
+        if (!cancelable(primera, primera.estadoA(Instant.now(reloj)), ahora)) {
             String telefono = primera.getCancha().getSede().getTelefono();
             throw new IllegalArgumentException("Faltan menos de " + HORAS_PARA_CANCELAR
                 + " horas: ya no se puede cancelar desde la web. Llama al administrador"
                 + (telefono == null ? "" : " al " + telefono) + " para cambiarla");
         }
         filas.forEach(Reserva::cancelar);
-        return dto(filas, ahora, false);
+        return dto(filas, false);
+    }
+
+    /** Una reserva ya cancelada o vencida no se vuelve a cancelar: se explica por qué. */
+    private void verificarCancelable(Reserva primera) {
+        EstadoReserva estado = primera.estadoA(Instant.now(reloj));
+        if (estado == EstadoReserva.CANCELADA) {
+            throw new IllegalArgumentException("Esa reserva ya estaba cancelada");
+        }
+        if (estado == EstadoReserva.EXPIRADA) {
+            throw new IllegalArgumentException("Esa reserva venció por falta de pago y el horario ya se liberó");
+        }
     }
 
     // ------------------------------------------------------------ administrador
 
-    /** Todo lo confirmado de un día (reservas, anotadas a mano y bloqueos), con datos de contacto. */
+    /**
+     * Todo lo vigente de un día (confirmado, por pagar, anotado a mano y bloqueos), con datos de
+     * contacto. Lo vencido o cancelado no aparece: el historial lo guarda.
+     */
     @Transactional(readOnly = true)
     public List<ReservaDto> agenda(LocalDate fecha) {
         LocalDate dia = fecha != null ? fecha : LocalDate.now(reloj);
-        LocalDateTime ahora = LocalDateTime.now(reloj);
-        return agrupar(reservaRepository.agendaDelDia(dia)).stream().map(f -> dto(f, ahora, true)).toList();
+        Instant ahora = Instant.now(reloj);
+        return agrupar(reservaRepository.agendaDelDia(dia)).stream()
+            .filter(f -> f.get(0).estadoA(ahora) != EstadoReserva.EXPIRADA)
+            .map(f -> dto(f, true)).toList();
     }
 
     /**
@@ -174,13 +241,13 @@ public class ReservaService {
             throw new IllegalArgumentException("El rango puede abarcar como máximo " + MAX_DIAS_HISTORIAL + " días");
         }
         String texto = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        LocalDateTime ahora = LocalDateTime.now(reloj);
+        Instant ahora = Instant.now(reloj);
         return agrupar(reservaRepository.entre(desde, hasta)).stream()
             .filter(f -> sedeSlug == null || sedeSlug.isBlank() || f.get(0).getCancha().getSede().getSlug().equals(sedeSlug))
-            .filter(f -> estado == null || estado.isBlank() || f.get(0).getEstado().name().equalsIgnoreCase(estado))
+            .filter(f -> estado == null || estado.isBlank() || f.get(0).estadoA(ahora).name().equalsIgnoreCase(estado))
             .filter(f -> texto.isEmpty() || coincide(f.get(0), texto))
             .limit(MAX_FILAS_HISTORIAL)
-            .map(f -> dto(f, ahora, true)).toList();
+            .map(f -> dto(f, true)).toList();
     }
 
     /** Anota una reserva a mano. No aplica el tope de 30 días ni el de pendientes: es el administrador. */
@@ -192,7 +259,7 @@ public class ReservaService {
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.MANUAL,
             req.nombre().trim(), vacioANull(req.email()) == null ? null : req.email().trim().toLowerCase(Locale.ROOT),
             vacioANull(req.telefono()), vacioANull(req.notas()), OCUPADO_ADMIN);
-        return dto(filas, ahora, true);
+        return dto(filas, true);
     }
 
     /** Bloquea horas de una cancha. Cuestan 0 y no cuentan en lo "por cobrar". */
@@ -203,7 +270,7 @@ public class ReservaService {
         int duracion = req.duracion() == null ? 1 : req.duracion();
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.BLOQUEO, "Bloqueo",
             null, null, req.motivo().trim(), OCUPADO_ADMIN);
-        return dto(filas, ahora, true);
+        return dto(filas, true);
     }
 
     /** Cancela una reserva, o quita un bloqueo, completo (todas sus horas). Siempre que no haya empezado. */
@@ -212,15 +279,13 @@ public class ReservaService {
             .orElseThrow(() -> new NotFoundException("No encontramos esa reserva"));
         List<Reserva> filas = reservaRepository.delGrupo(reserva.getGrupo());
         Reserva primera = filas.get(0);
-        if (primera.getEstado() == EstadoReserva.CANCELADA) {
-            throw new IllegalArgumentException("Esa reserva ya estaba cancelada");
-        }
+        verificarCancelable(primera);
         LocalDateTime ahora = LocalDateTime.now(reloj);
         if (!primera.inicio().isAfter(ahora)) {
             throw new IllegalArgumentException("No se puede cancelar una reserva que ya empezó");
         }
         filas.forEach(Reserva::cancelar);
-        return dto(filas, ahora, true);
+        return dto(filas, true);
     }
 
     // ------------------------------------------------------------------ interno
@@ -235,6 +300,8 @@ public class ReservaService {
     private List<Reserva> apartar(Cancha cancha, LocalDate fecha, int hora, int duracion, TipoReserva tipo,
                                   String nombre, String email, String telefono, String notas, String mensajeOcupado) {
         Sede sede = cancha.getSede();
+        // Un horario con el plazo de pago vencido está libre aunque la tarea aún no lo haya marcado.
+        expirarVencidas();
         if (!sede.isActiva() || hora < sede.getHoraApertura() || hora >= sede.getHoraCierre()) {
             throw new IllegalArgumentException("Esa hora está fuera del horario de atención de la sede");
         }
@@ -243,18 +310,24 @@ public class ReservaService {
         }
         // Todas las horas tienen que estar libres: si una sola está tomada, no se aparta ninguna.
         for (int h = hora; h < hora + duracion; h++) {
-            if (reservaRepository.existsByCanchaIdAndFechaAndHoraAndEstado(cancha.getId(), fecha, h,
-                EstadoReserva.CONFIRMADA)) {
+            if (reservaRepository.existsByCanchaIdAndFechaAndHoraAndEstadoIn(cancha.getId(), fecha, h, OCUPAN)) {
                 throw new IllegalArgumentException(mensajeOcupado);
             }
         }
 
         UUID grupo = UUID.randomUUID();
         String codigo = codigoNuevo();
+        // Solo lo que reserva un cliente espera pago. Lo que anota el administrador (alguien que
+        // ya habló con él o llegó al local) y los bloqueos nacen confirmados.
+        Instant venceEn = tipo == TipoReserva.CLIENTE ? Instant.now(reloj).plus(minutosPago, ChronoUnit.MINUTES) : null;
         List<Reserva> nuevas = new ArrayList<>();
         for (int h = hora; h < hora + duracion; h++) {
             BigDecimal precio = tipo == TipoReserva.BLOQUEO ? BigDecimal.ZERO : cancha.precioPara(h);
-            nuevas.add(new Reserva(cancha, fecha, h, precio, grupo, codigo, tipo, nombre, email, telefono, notas));
+            Reserva fila = new Reserva(cancha, fecha, h, precio, grupo, codigo, tipo, nombre, email, telefono, notas);
+            if (venceEn != null) {
+                fila.esperarPago(venceEn);
+            }
+            nuevas.add(fila);
         }
         try {
             reservaRepository.saveAllAndFlush(nuevas);
@@ -317,13 +390,23 @@ public class ReservaService {
         return new ArrayList<>(porGrupo.values());
     }
 
-    private ReservaDto dto(List<Reserva> filas, LocalDateTime ahora, boolean conCliente) {
+    private ReservaDto dto(List<Reserva> filas, boolean conCliente) {
         Reserva primera = filas.get(0);
-        return ReservaDto.from(filas, cancelable(primera, ahora), !primera.inicio().isAfter(ahora), conCliente);
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        EstadoReserva estado = primera.estadoA(Instant.now(reloj));
+        return ReservaDto.from(filas, estado, cancelable(primera, estado, ahora), !primera.inicio().isAfter(ahora),
+            conCliente);
     }
 
-    private boolean cancelable(Reserva r, LocalDateTime ahora) {
-        return r.getEstado() == EstadoReserva.CONFIRMADA
-            && !ahora.plusHours(HORAS_PARA_CANCELAR).isAfter(r.inicio());
+    /**
+     * Sin pago hecho no hay nada que devolver: una reserva por pagar se cancela hasta que empieza.
+     * Una ya pagada exige {@value #HORAS_PARA_CANCELAR} horas de anticipación; después se
+     * acuerda la devolución por teléfono.
+     */
+    private boolean cancelable(Reserva r, EstadoReserva estado, LocalDateTime ahora) {
+        if (estado == EstadoReserva.PENDIENTE) {
+            return r.inicio().isAfter(ahora);
+        }
+        return estado == EstadoReserva.CONFIRMADA && !ahora.plusHours(HORAS_PARA_CANCELAR).isAfter(r.inicio());
     }
 }

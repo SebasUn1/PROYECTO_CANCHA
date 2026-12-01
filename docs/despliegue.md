@@ -28,6 +28,7 @@ rewrites aparecen aquí, no la semana de entrega. Orden: base → backend → fr
 | `ADMIN_PASSWORD` | clave de al menos 10 caracteres (solo en Render, nunca en el repo) |
 | `APP_URL` | `https://TU-APP.vercel.app` (el botón "Ver detalles de mi reserva" del correo apunta aquí) |
 | `BREVO_API_KEY` / `EMAIL_REMITENTE` | opcionales; ver "Correo de confirmación" |
+| `MINUTOS_PAGO` | opcional (120): minutos que tiene el cliente para mandar su comprobante antes de que el horario se libere |
 
 `PORT` lo pone Render solo. Flyway crea las tablas en el primer arranque.
 
@@ -61,5 +62,6 @@ Sin estas dos variables la app funciona igual, solo que no envía correos (el c�
 
 - El plan gratuito de Render duerme el servicio; la primera petición tarda. Antes de una demo, abre `/actuator/health`.
 - El administrador se crea solo al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD`; para cambiar la clave, cambia la variable y reinicia. No hay registro de cuentas.
+- Pago por comprobante: el número de WhatsApp al que escribe el cliente es el `telefono` de cada sede (hoy son los de `V3__datos_demo.sql`, de mentira). Antes de abrir al público, cámbialos por los reales con una migración nueva (V7...), con 9 dígitos o con +51. Si cambias `MINUTOS_PAGO`, cámbialo también en `frontend/src/utils/pago.js`.
 - La migración V5 borra las cuentas de clientes que existieran en la base.
 - Alternativa propia: un servidor con Docker, `.env` con los secretos y `docker compose up -d`.

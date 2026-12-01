@@ -136,3 +136,23 @@ Pedido del dueño del producto, para parecerse a Deporplaza.
 - **Devolución de pago:** no se cobra en línea (Decisión 2), pero si alguien ya pagó y cancela, la pantalla y el correo le piden llamar al administrador para acordar la devolución.
 
 **Consecuencia:** migración `V5` (agrega `codigo` y `tipo`, quita `reservas.user_id` y **borra las cuentas de clientes** de `users`). La API pública no pide token; solo `/api/admin/**` exige ADMIN. Riesgos conocidos: alguien puede escribir el correo de otra persona (le agota sus 5 reservas o le envía correos de confirmación) porque no se verifica el correo; y los límites por IP son en memoria, por instancia.
+
+## Decisión 10 - Pago por comprobante (WhatsApp) con plazo para pagar
+
+¿Cómo se paga una reserva, y qué pasa si el cliente no paga?
+
+**Estado:** cerrada (2026-11-29) — **la reserva de un cliente nace PENDIENTE y aparta el horario 120 minutos; el cliente manda su comprobante por WhatsApp al número de la sede y un administrador la pasa a CONFIRMADA. Sin pago a tiempo queda EXPIRADA y el horario se libera.** Reemplaza el "se paga en el local" de la Decisión 2 y la nota de pago de la Decisión 9. No hay pasarela de pago: el dinero se mueve fuera del sistema (Yape, transferencia).
+
+Pedido del dueño del producto, para parecerse a la dinámica de Deporplaza.
+
+- **Estados:** `PENDIENTE` → `CONFIRMADA` (admin) | `CANCELADA` (a mano) | `EXPIRADA` (venció el plazo). Solo PENDIENTE y CONFIRMADA ocupan el horario: el índice único parcial se rehízo con ambos (`ux_reservas_turno_activo`), porque una pendiente tiene que apartar la hora o dos personas podrían "reservar" lo mismo mientras una paga.
+- **Plazo:** `app.reserva.minutos-pago` (`MINUTOS_PAGO`, 120). El frontend repite el número en `utils/pago.js` solo para decirlo antes de reservar; manda el servidor. Una tarea cada minuto (`VencimientoReservas`) marca las vencidas, pero no hace falta que corra para que todo sea correcto: la grilla ignora las pendientes vencidas, y apartar un horario las expira antes de revisar.
+- **Quién espera pago:** solo `CLIENTE`. Las reservas `MANUAL` (el administrador ya habló con la persona) y los bloqueos nacen confirmados.
+- **Cancelar:** una pendiente se cancela hasta que empieza (no hay nada que devolver). Una confirmada sigue la regla de 2 horas y, después, se llama al administrador para acordar la devolución.
+- **Comprobante tardío:** el administrador puede confirmar una EXPIRADA si el horario sigue libre; si otra persona ya lo tomó, el índice único lo impide y se le avisa.
+- **WhatsApp:** se usa el `telefono` de la sede como número de WhatsApp (el botón abre `wa.me/<número>` con el mensaje y el código ya escritos). Si una sede tiene un teléfono fijo, habría que agregar una columna `whatsapp`; hoy no hace falta.
+- **Correos:** al reservar sale "Reserva registrada, envía tu comprobante" (con la hora límite en Lima); al confirmar el pago sale "Reserva confirmada".
+
+**Consecuencia:** migración `V6` (estados nuevos, `vence_en`, índice rehecho). Las reservas ya existentes quedan CONFIRMADAS. `ReservaDto` suma `venceEn`. Endpoint nuevo `POST /api/admin/reservas/{id}/confirmar`. Riesgo conocido: el administrador confirma a ojo mirando el comprobante; sin integración con el banco, un comprobante falso solo lo detecta una persona.
+
+**Agenda en vivo (2026-11-29):** para el día de hoy, cada cancha de la agenda muestra al costado quién juega ahora, quién jugó justo antes y quién sigue. Es solo frontend (`utils/enVivo.js`): sale de las mismas reservas de la agenda y de la hora de Lima, y la página se refresca sola cada 30 s. Lo cancelado y lo vencido no aparece. Cancelar una reserva ya pagada libera el horario pero no devuelve dinero: la pantalla se lo recuerda al administrador, que acuerda la devolución con el cliente.

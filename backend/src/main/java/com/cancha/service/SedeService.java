@@ -1,6 +1,7 @@
 package com.cancha.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -15,7 +16,6 @@ import com.cancha.config.NotFoundException;
 import com.cancha.dto.DisponibilidadDto;
 import com.cancha.dto.SedeDto;
 import com.cancha.model.Cancha;
-import com.cancha.model.EstadoReserva;
 import com.cancha.model.Sede;
 import com.cancha.repository.ReservaRepository;
 import com.cancha.repository.SedeRepository;
@@ -52,8 +52,7 @@ public class SedeService {
         Set<String> ocupadas = new HashSet<>();
         if (!canchas.isEmpty()) {
             reservaRepository
-                .findByCanchaIdInAndFechaAndEstado(canchas.stream().map(Cancha::getId).toList(), dia,
-                    EstadoReserva.CONFIRMADA)
+                .ocupadas(canchas.stream().map(Cancha::getId).toList(), dia, Instant.now(reloj))
                 .forEach(r -> ocupadas.add(r.getCancha().getId() + ":" + r.getHora()));
         }
 

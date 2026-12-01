@@ -13,10 +13,36 @@ import com.cancha.dto.ReservaDto;
 /** El correo se arma sin red: lo importante es el contenido y que lo escrito por el cliente no se inyecte. */
 class EmailServiceTest {
 
-    private static ReservaDto reserva() {
+    private static ReservaDto reserva(String estado, Instant venceEn) {
         return new ReservaDto(1L, "RES-ABCD2345", "CLIENTE", 3L, "Cancha 1", "Fútbol 7", "surco", "Sede Surco",
-            "Surco", "999111222", LocalDate.of(2026, 11, 29), 7, 2, new BigDecimal("230.00"), "CONFIRMADA", true,
-            false, Instant.now(), null, null, null, null);
+            "Surco", "999111222", LocalDate.of(2026, 11, 29), 7, 2, new BigDecimal("230.00"), estado, true,
+            false, Instant.now(), venceEn, null, null, null, null);
+    }
+
+    private static ReservaDto reserva() {
+        return reserva("CONFIRMADA", null);
+    }
+
+    @Test
+    void siFaltaElPagoElCorreoDaLasInstruccionesYElLimite() {
+        // 2026-11-29 20:30 UTC son las 15:30 en Lima (UTC-5): el correo debe decir la hora local.
+        ReservaDto pendiente = reserva("PENDIENTE", Instant.parse("2026-11-29T20:30:00Z"));
+        String html = EmailService.construirHtml(pendiente, "Ana", "https://app.example.com");
+        assertThat(html).contains("¡Reserva registrada!")
+            .contains("Instrucciones de pago")
+            .contains("hasta las <strong>15:30</strong>")
+            .contains("https://wa.me/51999111222?text=")
+            .contains("RES-ABCD2345")
+            .doesNotContain("¡Reserva confirmada!");
+    }
+
+    @Test
+    void elEnlaceDeWhatsAppAgregaElCodigoDePaisSoloSiFalta() {
+        assertThat(EmailService.enlaceWhatsApp(reserva())).startsWith("https://wa.me/51999111222?text=Hola");
+        ReservaDto conPrefijo = new ReservaDto(1L, "RES-ABCD2345", "CLIENTE", 3L, "Cancha 1", "Fútbol 7", "surco",
+            "Sede Surco", "Surco", "+51 900 000 001", LocalDate.of(2026, 11, 29), 7, 1, new BigDecimal("70"),
+            "PENDIENTE", true, false, Instant.now(), null, null, null, null, null);
+        assertThat(EmailService.enlaceWhatsApp(conPrefijo)).startsWith("https://wa.me/51900000001?text=");
     }
 
     @Test

@@ -4,6 +4,7 @@ import { cancelarReserva, verReserva } from '../api/reservas'
 import EstadoCarga from '../components/EstadoCarga'
 import { useCarga } from '../hooks/useCarga'
 import { fechaCorta, rangoHora, soles } from '../utils/fechas'
+import { enlaceWhatsApp, horaLima } from '../utils/pago'
 
 /** "28/11/2026 17:17", en hora de Lima. */
 function fechaHora(instante) {
@@ -13,10 +14,19 @@ function fechaHora(instante) {
   }).format(new Date(instante)).replace(',', '')
 }
 
+const TITULOS = {
+  PENDIENTE: 'Reserva por pagar',
+  CONFIRMADA: 'Reserva confirmada',
+  CANCELADA: 'Reserva cancelada',
+  EXPIRADA: 'Reserva vencida',
+}
+const SELLOS = { PENDIENTE: '⏳', CONFIRMADA: '✓', CANCELADA: '✕', EXPIRADA: '⌛' }
+
 /**
  * La reserva de un cliente, por su código. Es la pantalla que se ve al reservar ("¡Reserva
  * creada!"), la del botón "Ver detalles" del correo y donde se cancela. Sin cuenta, el
- * código es la llave: quien lo tiene puede verla y cancelarla.
+ * código es la llave: quien lo tiene puede verla y cancelarla. Nace "por pagar": el cliente
+ * manda su comprobante por WhatsApp y un administrador la confirma.
  */
 export default function ReservaPage() {
   const { codigo } = useParams()
@@ -35,8 +45,12 @@ export default function ReservaPage() {
     )
   }
 
-  const cancelada = r.estado === 'CANCELADA'
+  const estado = r.estado
+  const porPagar = estado === 'PENDIENTE'
+  const vigente = porPagar || estado === 'CONFIRMADA'
+  const apagada = estado === 'CANCELADA' || estado === 'EXPIRADA'
   const telefono = r.sedeTelefono?.replace(/\s/g, '')
+  const whatsapp = enlaceWhatsApp(r)
 
   async function cancelar() {
     setEnviando(true)
@@ -55,12 +69,14 @@ export default function ReservaPage() {
   return (
     <div className="contenedor seccion reserva-pagina">
       <div className="reserva-tarjeta">
-        <div className={cancelada ? 'sello cancelada' : 'sello'} aria-hidden="true">{cancelada ? '✕' : '✓'}</div>
-        <h1 className={cancelada ? 'reserva-titulo cancelada' : 'reserva-titulo'}>
-          {cancelada ? 'Reserva cancelada' : nueva ? '¡Reserva creada!' : 'Tu reserva'}
+        <div className={`sello ${apagada ? 'cancelada' : porPagar ? 'pendiente' : ''}`} aria-hidden="true">
+          {SELLOS[estado]}
+        </div>
+        <h1 className={apagada ? 'reserva-titulo cancelada' : 'reserva-titulo'}>
+          {nueva && porPagar ? '¡Reserva creada!' : TITULOS[estado]}
         </h1>
-        {nueva && !cancelada && (
-          <p className="suave">Tu reserva ha sido registrada. Te enviamos un correo con estos datos; guarda tu número de reserva.</p>
+        {nueva && porPagar && (
+          <p className="suave">Tu horario quedó apartado. Te enviamos un correo con estos datos; guarda tu número de reserva.</p>
         )}
 
         <div className="reserva-detalle">
@@ -76,12 +92,46 @@ export default function ReservaPage() {
           <p className="nota">Reservado el {fechaHora(r.creadaEn)}</p>
         </div>
 
-        {!cancelada && (
+        {porPagar && (
+          <div className="aviso-pago">
+            <h2>Instrucciones de pago</h2>
+            <ol>
+              <li>
+                Tienes hasta las <strong>{r.venceEn ? horaLima(r.venceEn) : '—'}</strong> para enviar tu comprobante.
+                Si no, el horario se libera.
+              </li>
+              <li>Envía el comprobante por WhatsApp{r.sedeTelefono && <> al <strong>{r.sedeTelefono}</strong></>}, con tu número de reserva.</li>
+              <li>Un administrador confirmará tu reserva y te avisaremos por correo.</li>
+            </ol>
+            {whatsapp && (
+              <p>
+                <a className="boton whatsapp" href={whatsapp} target="_blank" rel="noreferrer">
+                  Enviar comprobante por WhatsApp
+                </a>
+              </p>
+            )}
+            <p className="nota">
+              Cuando te confirmen, esta página lo mostrará: <button type="button" className="enlace" onClick={recargar}>actualizar estado</button>.
+            </p>
+          </div>
+        )}
+
+        {estado === 'CONFIRMADA' && (
           <div className="aviso">
-            <h2>¡Importante!</h2>
-            <p>El pago se hace en el local. Si ya pagaste y necesitas cancelar o cambiar tu reserva, llama al administrador para acordar la devolución.</p>
+            <h2>¡Pago confirmado!</h2>
+            <p>Si necesitas cancelar o cambiar tu reserva, llama al administrador para acordar la devolución.</p>
             {telefono && (
               <p><a className="boton secundario" href={`tel:${telefono}`}>📞 Llamar al administrador: {r.sedeTelefono}</a></p>
+            )}
+          </div>
+        )}
+
+        {estado === 'EXPIRADA' && (
+          <div className="aviso">
+            <h2>No recibimos tu pago a tiempo</h2>
+            <p>El horario se liberó para otras personas. Si ya pagaste, escribe al administrador con tu número de reserva y lo revisamos.</p>
+            {whatsapp && (
+              <p><a className="boton whatsapp" href={whatsapp} target="_blank" rel="noreferrer">Escribir por WhatsApp</a></p>
             )}
           </div>
         )}
@@ -95,7 +145,7 @@ export default function ReservaPage() {
 
         <div className="acciones centradas">
           <Link className="boton" to="/">Nueva reserva</Link>
-          {!cancelada && !r.pasada && !confirmando && (
+          {vigente && !r.pasada && !confirmando && (
             <button type="button" className="boton secundario" onClick={() => setConfirmando(true)}>
               Desistir de mi reserva
             </button>
@@ -111,7 +161,7 @@ export default function ReservaPage() {
             </>
           )}
         </div>
-        {!cancelada && !r.pasada && !r.cancelable && (
+        {estado === 'CONFIRMADA' && !r.pasada && !r.cancelable && (
           <p className="nota centrado-texto">Faltan menos de 2 horas: ya no se puede cancelar desde la web, llama al administrador.</p>
         )}
       </div>

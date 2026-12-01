@@ -10,7 +10,7 @@ cancha, día y 1 a 3 horas seguidas, deja nombre, correo y teléfono, y recibe u
 Lo único con cuenta es el panel `/admin` (agenda del día, historial con filtros, cancelar, reserva
 manual por teléfono y bloqueo de horas). No hay registro: el administrador se crea al arrancar con
 `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
-Qué NO es (por ahora): no cobra en línea (se paga en el local), no envía WhatsApp (el correo de
+Qué NO es (por ahora): no cobra en línea (el cliente paga por Yape o transferencia y manda el comprobante por WhatsApp; el administrador confirma en el panel, y si no paga en 120 min el horario se libera), no envía WhatsApp automático (el correo de
 confirmación sale por Brevo solo si hay `BREVO_API_KEY`), no tiene panel para editar sedes ni
 precios (se cambian con migraciones).
 Los datos de sedes de `V3__datos_demo.sql` son de ejemplo.

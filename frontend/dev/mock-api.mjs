@@ -82,8 +82,16 @@ const canchaPorId = new Map(SEDES.flatMap((s) => s.canchas.map((c) => [c.id, { c
 const ADMIN = { id: 1, name: 'Administrador', email: 'admin@demo.local', password: 'demo-admin-1234', role: 'ADMIN' }
 
 // Cada reserva es UNA entrada con su duración (el backend real guarda una fila por hora; la API las junta).
-const reservas = [] // { id, codigo, tipo, canchaId, fecha, hora, duracion, precio, estado, creadaEn, nombre, email, telefono, notas }
+const reservas = [] // { id, codigo, tipo, canchaId, fecha, hora, duracion, precio, estado, creadaEn, venceEn, nombre, email, telefono, notas }
 let sigReserva = 1
+
+// Pago por comprobante: la reserva de un cliente nace PENDIENTE y tiene este plazo para pagar.
+// MOCK_MINUTOS_PAGO=1 npm run demo permite ver el vencimiento sin esperar 2 horas.
+const MINUTOS_PAGO = Number(process.env.MOCK_MINUTOS_PAGO ?? 120)
+/** El estado real ahora: una pendiente cuyo plazo pasó se ve como EXPIRADA, igual que el backend. */
+const estadoReal = (r) => (r.estado === 'PENDIENTE' && Date.parse(r.venceEn) <= Date.now() ? 'EXPIRADA' : r.estado)
+/** Ocupa el horario lo que espera pago (con plazo vigente) y lo ya confirmado. */
+const ocupa = (r) => ['PENDIENTE', 'CONFIRMADA'].includes(estadoReal(r))
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const codigoNuevo = () => 'RES-' + Array.from({ length: 8 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('')
@@ -105,7 +113,7 @@ const precioPara = (cancha, sede, hora) => (hora >= sede.horaNoche ? cancha.prec
 function ocupado(canchaId, fecha, hora) {
   return (
     ocupadaDeRelleno(canchaId, fecha, hora) ||
-    reservas.some((r) => r.canchaId === canchaId && r.fecha === fecha && r.hora <= hora && hora < r.hora + r.duracion && r.estado === 'CONFIRMADA')
+    reservas.some((r) => r.canchaId === canchaId && r.fecha === fecha && r.hora <= hora && hora < r.hora + r.duracion && ocupa(r))
   )
 }
 
@@ -124,7 +132,10 @@ function disponibilidad(sede, fecha) {
 }
 
 function cancelable(r) {
-  if (r.estado !== 'CONFIRMADA') return false
+  const estado = estadoReal(r)
+  // Sin pago hecho no hay nada que devolver: se cancela hasta que empieza. Lo pagado exige 2 horas.
+  if (estado === 'PENDIENTE') return !turnoPasado(r.fecha, r.hora)
+  if (estado !== 'CONFIRMADA') return false
   const hoy = hoyEnLima()
   const horasHasta = (Date.parse(`${r.fecha}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 3600000 + r.hora - horaEnLima()
   return horasHasta >= 2
@@ -136,7 +147,8 @@ function dto(r, conCliente) {
     id: r.id, codigo: r.codigo, tipo: r.tipo, canchaId: cancha.id, canchaNombre: cancha.nombre,
     canchaTipo: TIPOS[cancha.tipo], sedeSlug: sede.slug, sedeNombre: sede.nombre, distrito: sede.distrito,
     sedeTelefono: sede.telefono, fecha: r.fecha, hora: r.hora, duracion: r.duracion, precio: r.precio,
-    estado: r.estado, cancelable: cancelable(r), pasada: turnoPasado(r.fecha, r.hora), creadaEn: r.creadaEn,
+    estado: estadoReal(r), cancelable: cancelable(r), pasada: turnoPasado(r.fecha, r.hora), creadaEn: r.creadaEn,
+    venceEn: estadoReal(r) === 'PENDIENTE' ? r.venceEn : null,
     cliente: conCliente ? r.nombre : null, clienteEmail: conCliente ? r.email : null,
     clienteTelefono: conCliente ? r.telefono : null, notas: conCliente ? r.notas : null,
   }
@@ -184,8 +196,8 @@ function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, tel
     if (fecha > sumarDias(hoy, 30)) throw new ErrorApi(400, 'Solo se puede reservar hasta 30 días adelante')
     if (turnoPasado(fecha, hora)) throw new ErrorApi(400, 'Ese horario ya empezó. Elige uno más tarde')
     const correo = email.trim().toLowerCase()
-    const pendientes = reservas.filter((r) => r.tipo === 'CLIENTE' && r.email === correo && r.estado === 'CONFIRMADA' && !turnoPasado(r.fecha, r.hora))
-    if (pendientes.length >= 5) throw new ErrorApi(400, 'Ya tienes 5 reservas pendientes con ese correo. Cancela una o espera a jugarla para reservar otra')
+    const pendientes = reservas.filter((r) => r.tipo === 'CLIENTE' && r.email === correo && ocupa(r) && !turnoPasado(r.fecha, r.hora))
+    if (pendientes.length >= 5) throw new ErrorApi(400, 'Ya tienes 5 reservas por jugar con ese correo. Cancela una o espera a jugarla para reservar otra')
   }
   const horas = Array.from({ length: duracion }, (_, i) => hora + i)
   if (horas.some((h) => ocupado(cancha.id, fecha, h))) {
@@ -193,7 +205,10 @@ function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, tel
   }
   const precio = tipo === 'BLOQUEO' ? 0 : horas.reduce((suma, h) => suma + precioPara(cancha, sede, h), 0)
   const r = {
-    id: sigReserva++, codigo: codigoNuevo(), tipo, canchaId, fecha, hora, duracion, precio, estado: 'CONFIRMADA',
+    id: sigReserva++, codigo: codigoNuevo(), tipo, canchaId, fecha, hora, duracion, precio,
+    // Solo lo que reserva un cliente espera pago; lo anotado a mano y los bloqueos nacen confirmados.
+    estado: tipo === 'CLIENTE' ? 'PENDIENTE' : 'CONFIRMADA',
+    venceEn: tipo === 'CLIENTE' ? new Date(Date.now() + MINUTOS_PAGO * 60000).toISOString() : null,
     creadaEn: new Date().toISOString(), nombre: tipo === 'BLOQUEO' ? 'Bloqueo' : nombre.trim(),
     email: email ? email.trim().toLowerCase() : null, telefono: telefono || null, notas: notas || null,
   }
@@ -209,6 +224,12 @@ function delCliente(codigo) {
 }
 
 const turnoEmpezado = (r) => turnoPasado(r.fecha, r.hora)
+
+function verificarCancelable(r) {
+  const estado = estadoReal(r)
+  if (estado === 'CANCELADA') throw new ErrorApi(400, 'Esa reserva ya estaba cancelada')
+  if (estado === 'EXPIRADA') throw new ErrorApi(400, 'Esa reserva venció por falta de pago y el horario ya se liberó')
+}
 
 function atender(req, url, cuerpo) {
   const { pathname: ruta, searchParams: q } = url
@@ -238,7 +259,7 @@ function atender(req, url, cuerpo) {
   if (m === 'GET' && porCodigo) return [200, dto(delCliente(decodeURIComponent(porCodigo[1])), false)]
   if (m === 'DELETE' && porCodigo) {
     const r = delCliente(decodeURIComponent(porCodigo[1]))
-    if (r.estado === 'CANCELADA') throw new ErrorApi(400, 'Esa reserva ya estaba cancelada')
+    verificarCancelable(r)
     if (turnoEmpezado(r)) throw new ErrorApi(400, 'No se puede cancelar una reserva que ya empezó')
     if (!cancelable(r)) {
       const { sede } = canchaPorId.get(r.canchaId)
@@ -254,7 +275,7 @@ function atender(req, url, cuerpo) {
     if (m === 'GET' && ruta === '/api/admin/agenda') {
       const fecha = q.get('fecha') ?? hoyEnLima()
       // La ocupación de relleno no tiene dueño, así que la agenda solo lista reservas reales.
-      return [200, reservas.filter((r) => r.fecha === fecha && r.estado === 'CONFIRMADA')
+      return [200, reservas.filter((r) => r.fecha === fecha && ocupa(r))
         .sort((a, b) => canchaPorId.get(a.canchaId).sede.id - canchaPorId.get(b.canchaId).sede.id || a.canchaId - b.canchaId || a.hora - b.hora)
         .map((r) => dto(r, true))]
     }
@@ -269,7 +290,7 @@ function atender(req, url, cuerpo) {
       return [200, reservas
         .filter((r) => r.fecha >= desde && r.fecha <= hasta)
         .filter((r) => !sede || canchaPorId.get(r.canchaId).sede.slug === sede)
-        .filter((r) => !estado || r.estado === estado.toUpperCase())
+        .filter((r) => !estado || estadoReal(r) === estado.toUpperCase())
         .filter((r) => !texto || r.codigo.toLowerCase().includes(texto) || r.nombre.toLowerCase().includes(texto) || (r.telefono ?? '').includes(texto))
         .sort((a, b) => `${b.fecha}${String(b.hora).padStart(2, '0')}`.localeCompare(`${a.fecha}${String(a.hora).padStart(2, '0')}`))
         .map((r) => dto(r, true))]
@@ -282,11 +303,27 @@ function atender(req, url, cuerpo) {
       if (!cuerpo.motivo?.trim()) throw new ErrorApi(400, 'motivo: no debe estar vacío')
       return [201, dto(apartar('BLOQUEO', { ...cuerpo, notas: cuerpo.motivo.trim() }), true)]
     }
+    const confirmar = ruta.match(/^\/api\/admin\/reservas\/(\d+)\/confirmar$/)
+    if (m === 'POST' && confirmar) {
+      const r = reservas.find((x) => x.id === Number(confirmar[1]))
+      if (!r) throw new ErrorApi(404, 'No encontramos esa reserva')
+      const estado = estadoReal(r)
+      if (estado === 'CONFIRMADA') throw new ErrorApi(400, 'Esa reserva ya estaba confirmada')
+      if (estado === 'CANCELADA') throw new ErrorApi(400, 'Esa reserva fue cancelada: no se puede confirmar')
+      if (turnoEmpezado(r)) throw new ErrorApi(400, 'No se puede confirmar una reserva que ya empezó')
+      // Un comprobante tardío se acepta si el horario sigue libre.
+      const tomado = reservas.some((x) => x !== r && x.canchaId === r.canchaId && x.fecha === r.fecha && ocupa(x)
+        && x.hora < r.hora + r.duracion && r.hora < x.hora + x.duracion)
+      if (tomado) throw new ErrorApi(400, 'Ese horario ya lo tomó otra persona: no se puede confirmar')
+      r.estado = 'CONFIRMADA'
+      r.venceEn = null
+      return [200, dto(r, true)]
+    }
     const borrar = ruta.match(/^\/api\/admin\/reservas\/(\d+)$/)
     if (m === 'DELETE' && borrar) {
       const r = reservas.find((x) => x.id === Number(borrar[1]))
       if (!r) throw new ErrorApi(404, 'No encontramos esa reserva')
-      if (r.estado === 'CANCELADA') throw new ErrorApi(400, 'Esa reserva ya estaba cancelada')
+      verificarCancelable(r)
       if (turnoEmpezado(r)) throw new ErrorApi(400, 'No se puede cancelar una reserva que ya empezó')
       r.estado = 'CANCELADA'
       return [200, dto(r, true)]

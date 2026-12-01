@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fechaCorta, rangoHora, soles } from '../utils/fechas'
+import { MINUTOS_PAGO } from '../utils/pago'
 
 /**
  * "Confirmar reserva": se abre desde la barra inferior. La cancha, el día y las horas ya
@@ -66,10 +67,16 @@ export default function ModalReserva({ sede, cancha, fecha, inicio, duracion, to
         <p className="modal-total">
           <span>Total</span> <strong>{soles(total)}</strong>
         </p>
-        <p className="nota">
-          No se cobra en línea: tu horario queda apartado y se paga en el local. Con el código que recibirás
-          puedes ver o cancelar tu reserva.
-        </p>
+        <div className="aviso-pago">
+          <h3>Instrucciones de pago</h3>
+          <ol>
+            <li>Tendrás <strong>{MINUTOS_PAGO} minutos</strong> para enviar tu comprobante.</li>
+            {sede.telefono && (
+              <li>Envíalo por WhatsApp al <strong>{sede.telefono}</strong>.</li>
+            )}
+            <li>Un administrador confirmará tu reserva.</li>
+          </ol>
+        </div>
 
         {error && <p className="error" role="alert">{error}</p>}
 

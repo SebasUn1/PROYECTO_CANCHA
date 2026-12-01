@@ -10,7 +10,8 @@ mismos horarios, algo tiene que ser la fuente única de la verdad. Eso es el bac
 | --- | --- | --- |
 | Horarios (`GET .../disponibilidad`) | Calcula qué turnos están libres, ocupados o pasados | El frontend no sabe qué reservaron los demás |
 | Reservar (`POST /api/reservas`) | Aparta 1 a 3 horas seguidas (una fila por hora, mismo `grupo`); sin sesión es un invitado con nombre, correo y teléfono | Dos personas pueden tocar "Reservar" a la vez: solo la base de datos (índice único parcial) deja pasar a una |
-| Reglas de negocio | Horario de atención, 30 días máximo, 5 pendientes por correo, cancelar hasta 2 horas antes | Quien manipule el navegador se salta cualquier regla que esté solo en la pantalla |
+| Reglas de negocio | Horario de atención, 30 días máximo, 5 reservas por jugar por correo, cancelar lo pagado hasta 2 horas antes | Quien manipule el navegador se salta cualquier regla que esté solo en la pantalla |
+| Pago por comprobante | La reserva nace PENDIENTE y aparta el horario 120 min; el admin la confirma al ver el comprobante de WhatsApp, o vence y se libera | El plazo y el cambio de estado los decide el servidor: si dependieran del navegador, nadie podría fiarse de ellos |
 | Código de reserva | Sin cuenta, `RES-` + 8 caracteres identifica la reserva: se ve y se cancela con él | Un código adivinable daría acceso a reservas ajenas: se genera en el servidor, es largo y las consultas se frenan por IP |
 | Panel del admin (JWT) | Agenda, historial, cancelar, reserva manual y bloqueo de horas | Datos de otras personas: solo salen con permiso de ADMIN, exigido por `SecurityConfig`. El administrador se crea al arrancar, sin registro |
 | Correo de confirmación | Envía el código y los datos (Brevo, opcional, asíncrono) | La clave de la API no puede viajar al navegador |
@@ -39,7 +40,7 @@ controlador, test, y luego la pantalla). Esto es lo que pediría cada una:
 
 | Función futura | Qué suma al backend |
 | --- | --- |
-| Pagos o adelanto (Yape, tarjeta) | Un proveedor de pagos; el servidor crea el cobro y **recibe el aviso de pago confirmado** (webhook). El frontend nunca confirma un pago. Estado de reserva nuevo: `PENDIENTE_PAGO` con vencimiento |
+| Pago automático (Yape, tarjeta) en lugar del comprobante manual | Un proveedor de pagos; el servidor crea el cobro y **recibe el aviso de pago confirmado** (webhook). El frontend nunca confirma un pago. El estado `PENDIENTE` con vencimiento ya existe: el aviso del proveedor la pasaría a `CONFIRMADA` sin que el administrador intervenga |
 | Avisos por WhatsApp o recordatorios | Un servicio de mensajes y tareas programadas (recordatorio 2 horas antes). El correo de confirmación ya existe |
 | Panel para editar sedes, canchas y precios | Endpoints `ADMIN` de alta y edición; hoy se cambian con una migración SQL |
 | Reserva recurrente ("todos los jueves") | Generar varias reservas de forma atómica, con un `grupo` por cada una |

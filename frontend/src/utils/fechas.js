@@ -20,6 +20,13 @@ export function horaEnLima(ahora = new Date()) {
   )
 }
 
+/** Los minutos transcurridos desde la medianoche en Lima (14:30 → 870). */
+export function minutosEnLima(ahora = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(ahora).split(':').map(Number)
+  return h * 60 + m
+}
+
 function partes(fecha) {
   const [anio, mes, dia] = fecha.split('-').map(Number)
   return { anio, mes, dia }

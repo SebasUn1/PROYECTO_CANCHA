@@ -75,6 +75,10 @@ public class Reserva {
     @Column
     private String notas;
 
+    /** Hasta cuándo se espera el pago. Solo tiene valor mientras la reserva está PENDIENTE. */
+    @Column(name = "vence_en")
+    private Instant venceEn;
+
     protected Reserva() {
     }
 
@@ -150,8 +154,36 @@ public class Reserva {
         return notas;
     }
 
+    public Instant getVenceEn() {
+        return venceEn;
+    }
+
+    /** Aparta el horario a la espera del pago, hasta {@code venceEn}. */
+    public void esperarPago(Instant venceEn) {
+        this.estado = EstadoReserva.PENDIENTE;
+        this.venceEn = venceEn;
+    }
+
+    public void confirmar() {
+        this.estado = EstadoReserva.CONFIRMADA;
+        this.venceEn = null;
+    }
+
     public void cancelar() {
         this.estado = EstadoReserva.CANCELADA;
+        this.venceEn = null;
+    }
+
+    /**
+     * El estado real en este instante. Una reserva PENDIENTE cuyo plazo ya pasó se ve como
+     * EXPIRADA aunque la tarea que la marca en la base todavía no haya corrido: así nadie ve
+     * como "por pagar" algo que ya no cuenta.
+     */
+    public EstadoReserva estadoA(Instant ahora) {
+        if (estado == EstadoReserva.PENDIENTE && venceEn != null && !venceEn.isAfter(ahora)) {
+            return EstadoReserva.EXPIRADA;
+        }
+        return estado;
     }
 
     /** Cuándo empieza el turno, en la hora local del negocio. */

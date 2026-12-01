@@ -132,7 +132,7 @@ p { margin: 0 0 8px; }
 .pizarra-espera .nota, .pizarra-espera .error { color: #d5e8dc; }
 
 .sedes-lista { list-style: none; padding: 0; margin: 32px 0 0; }
-.sede-fila { display: grid; grid-template-columns: 200px 1fr auto; gap: 32px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linea); }
+.sede-fila { display: grid; grid-template-columns: 240px 1fr auto; gap: 32px; align-items: center; padding: 28px 0; border-top: 1px solid var(--linea); }
 .sede-fila:last-child { border-bottom: 1px solid var(--linea); }
 .sede-fila h3 { font-size: 2.8rem; margin-bottom: 6px; }
 .sede-fila h3 a { text-decoration: none; }
@@ -235,7 +235,7 @@ p { margin: 0 0 8px; }
   .hero-grid { grid-template-columns: 1fr; gap: 36px; padding: 40px 0 48px; }
   /* En móvil la banda es solo un acento en la esquina: de otro modo cruza el texto. */
   .con-banda::before, .sede-cabecera.con-banda::before { top: -70px; right: 5%; width: 40px; height: 210px; }
-  .sede-fila { grid-template-columns: 110px 1fr; gap: 16px 20px; }
+  .sede-fila { grid-template-columns: 130px 1fr; gap: 16px 20px; }
   .sede-accion { grid-column: 1 / -1; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .sede-precio { margin: 0; }
   .sede-fila h3 { font-size: 2.2rem; }
@@ -258,7 +258,6 @@ p { margin: 0 0 8px; }
 .sede-encabezado .sede-titulo { margin: 6px 0 4px; }
 .sede-direccion { color: var(--suave); margin: 0; font-size: 1.05rem; }
 .etiquetas.centradas, .acciones.centradas { justify-content: center; }
-.foto-ancha { max-width: 760px; aspect-ratio: 16 / 7; margin: 18px auto 20px; }
 
 .fecha-nav { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .fecha-nav input { font: inherit; font-weight: 700; padding: 9px 12px; border: 1.5px solid var(--linea); border-radius: var(--radio); background: var(--papel); color: var(--tinta); }
@@ -357,3 +356,40 @@ p { margin: 0 0 8px; }
   .grilla-cancha { font-size: 1.05rem; }
   .reserva { padding-bottom: 120px; }
 }
+
+/* Agenda: una sección por cancha */
+.agenda-cancha { margin: 12px 0 22px; }
+.agenda-cancha h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 1.5rem; margin: 0 0 8px; }
+.agenda-cancha h3 small { font-family: var(--f-texto); font-weight: 500; font-size: 0.85rem; color: var(--suave); }
+.agenda-cuenta { margin-left: auto; font-family: var(--f-texto); font-weight: 600; font-size: 0.9rem; color: var(--suave); }
+
+/* --- Pago por comprobante (WhatsApp) --- */
+.sello.pendiente { background: #e0a800; }
+.aviso-pago { margin: 16px 0; padding: 14px 16px; background: #fff3cd; border: 1px solid #f0d98a; border-left: 4px solid #e0a800; border-radius: var(--radio); text-align: left; }
+.aviso-pago h2, .aviso-pago h3 { font-size: 1.3rem; margin: 0 0 6px; }
+.aviso-pago ol { margin: 0 0 8px; padding-left: 20px; }
+.aviso-pago li { margin-bottom: 4px; }
+.aviso-pago p { margin: 8px 0 0; }
+.boton.whatsapp { background: #1fa855; border-color: #1fa855; color: #fff; }
+.boton.whatsapp:hover { background: #178a45; border-color: #178a45; }
+.enlace { background: none; border: 0; padding: 0; color: var(--cesped); text-decoration: underline; cursor: pointer; font: inherit; }
+.fila-pendiente { background: #fffaf0; }
+.insignia.estado-pendiente { background: #fff3cd; color: #7a5a00; }
+.insignia.estado-confirmada { background: var(--cesped-claro); color: var(--cesped-osc); }
+.insignia.estado-cancelada, .insignia.estado-expirada { background: #e4e9e6; color: var(--suave); }
+.acciones-fila { white-space: nowrap; }
+.acciones-fila .boton + .boton { margin-left: 6px; }
+
+/* --- Agenda: tabla por cancha + visor en vivo al costado --- */
+.agenda-cuerpo { display: grid; gap: 14px; align-items: start; }
+.agenda-cuerpo.con-visor { grid-template-columns: minmax(0, 1fr) 250px; }
+.agenda-tabla { min-width: 0; }
+.visor { border: 1px solid var(--linea); border-radius: var(--radio); background: #fff; padding: 12px 14px; display: grid; gap: 10px; }
+.visor-titulo { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+.punto-vivo { width: 10px; height: 10px; border-radius: 50%; background: var(--banda); animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+@media (prefers-reduced-motion: reduce) { .punto-vivo { animation: none; } }
+.visor-bloque { display: grid; gap: 1px; padding-left: 10px; border-left: 3px solid var(--linea); font-size: 0.92rem; }
+.visor-bloque.jugando { border-left-color: var(--cesped); background: var(--cesped-claro); padding: 6px 10px; border-radius: 0 var(--radio) var(--radio) 0; }
+.visor-etiqueta { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--suave); }
+@media (max-width: 900px) { .agenda-cuerpo.con-visor { grid-template-columns: 1fr; } }

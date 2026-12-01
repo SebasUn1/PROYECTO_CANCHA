@@ -18,5 +18,8 @@ export const crearReservaManual = (datos) => api('/api/admin/reservas', { method
 /** Bloquea horas de una cancha (mantenimiento, torneo). */
 export const bloquearHoras = (datos) => api('/api/admin/bloqueos', { method: 'POST', body: datos })
 
+/** Confirma que el cliente pagó (ya viste su comprobante). El cliente recibe un correo. */
+export const confirmarPago = (id) => api(`/api/admin/reservas/${id}/confirmar`, { method: 'POST' })
+
 /** Cancela una reserva o quita un bloqueo (con todas sus horas). */
 export const cancelarComoAdmin = (id) => api(`/api/admin/reservas/${id}`, { method: 'DELETE' })

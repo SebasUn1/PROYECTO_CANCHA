@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { disponibilidad, listarSedes } from '../api/sedes'
-import CanchaDibujo from '../components/CanchaDibujo'
+import FotoSede from '../components/FotoSede'
 import EstadoCarga from '../components/EstadoCarga'
 import PizarraHoy from '../components/PizarraHoy'
 import { MARCA } from '../config/marca'
@@ -83,7 +83,7 @@ export default function InicioPage() {
                 const { desde, tipo, techadas } = filaSede(sede)
                 return (
                   <li key={sede.slug} className="sede-fila">
-                    <CanchaDibujo tipo={tipo} />
+                    <FotoSede sede={sede} tipo={tipo} />
                     <div>
                       <h3>
                         <Link to={`/sedes/${sede.slug}`}>{sede.distrito}</Link>

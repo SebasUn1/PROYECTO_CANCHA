@@ -3,8 +3,8 @@
 Web para promocionar y reservar canchas de fútbol sintético: 4 sedes en 4 distritos de
 Lima (Los Olivos, San Miguel, Santiago de Surco y Ate). Cualquiera ve sedes y horarios
 libres y reserva **sin crear cuenta**: elige cancha, día y hasta 3 horas seguidas, y recibe un
-código de reserva (también por correo) para verla o cancelarla. **No hay pagos**: la reserva
-aparta el turno y se paga en el local. El dueño gestiona todo desde un panel en `/admin`.
+código de reserva (también por correo) para verla o cancelarla. **No hay pasarela de pago**: la reserva nace "por pagar" y
+aparta el turno 120 minutos; el cliente manda su comprobante por WhatsApp y el administrador la confirma (si no paga, el horario se libera). El dueño gestiona todo desde un panel en `/admin`.
 
 Stack: **Spring Boot 4 + PostgreSQL + React/Vite** (la plantilla de TesisTrack).
 

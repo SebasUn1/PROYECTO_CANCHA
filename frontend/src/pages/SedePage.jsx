@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { crearReserva } from '../api/reservas'
 import { disponibilidad, obtenerSede } from '../api/sedes'
 import EstadoCarga from '../components/EstadoCarga'
-import FotoSede from '../components/FotoSede'
 import GrillaCanchas from '../components/GrillaCanchas'
 import ModalReserva from '../components/ModalReserva'
 import { useCarga } from '../hooks/useCarga'
@@ -121,7 +120,6 @@ export default function SedePage() {
               Cómo llegar
             </a>
           </div>
-          <FotoSede sede={sede} tipo={sede.canchas[0]?.tipo} className="foto-ancha" />
         </div>
       </section>
 
@@ -152,7 +150,7 @@ export default function SedePage() {
 
           <p className="nota leyenda">
             Toca una hora libre; toca las horas siguientes para reservar hasta 3 seguidas. Precios por hora (desde las{' '}
-            {formatoHora(sede.horaNoche)} rige la tarifa de noche). El pago se hace en el local.
+            {formatoHora(sede.horaNoche)} rige la tarifa de noche). Al reservar, envías tu comprobante de pago por WhatsApp.
           </p>
         </div>
       </section>

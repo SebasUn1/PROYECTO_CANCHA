@@ -118,7 +118,9 @@ class ReservasTest extends IntegracionTest {
         Local l = local(8, 24);
         Respuesta r = reservar(l, MANANA, 21, 1);
         assertThat(r.status()).isEqualTo(201);
-        assertThat(r.get("estado").asString()).isEqualTo("CONFIRMADA");
+        // Nace por pagar: el cliente tiene un plazo para mandar su comprobante.
+        assertThat(r.get("estado").asString()).isEqualTo("PENDIENTE");
+        assertThat(r.get("venceEn").isNull()).isFalse();
         assertThat(r.get("precio").asDouble()).isEqualTo(110.0);
         assertThat(r.get("codigo").asString()).matches("RES-[A-HJKMNP-Z2-9]{8}");
         assertThat(r.get("sedeTelefono").asString()).isEqualTo("999111222");
@@ -191,7 +193,7 @@ class ReservasTest extends IntegracionTest {
         }
         Respuesta sexta = postDesde(ipNueva(), "/api/reservas", pedido(l.canchaId(), MANANA, 15, 1, correo));
         assertThat(sexta.status()).isEqualTo(400);
-        assertThat(sexta.get("error").asString()).contains("reservas pendientes");
+        assertThat(sexta.get("error").asString()).contains("reservas por jugar");
     }
 
     @Test
@@ -303,6 +305,99 @@ class ReservasTest extends IntegracionTest {
         assertThat(r.get("error").asString()).contains("Llama al administrador").contains("999111222");
     }
 
+    // ------------------------------------------------------------------- pago
+
+    @Test
+    void unaReservaPorPagarSePuedeCancelarAunqueFaltePoco() {
+        int proxima = LocalTime.now(LIMA).getHour() + 1;
+        assumeTrue(proxima <= 23, "a las 23:xx no queda una hora de hoy dentro de las próximas 2 horas");
+        Local l = local(0, 24);
+        Respuesta r = reservar(l, LocalDate.now(LIMA), proxima, 1);
+        assertThat(r.status()).isEqualTo(201);
+        // Sin pago hecho no hay nada que devolver: la regla de las 2 horas es solo para lo pagado.
+        assertThat(r.get("cancelable").asBoolean()).isTrue();
+        assertThat(delete("/api/reservas/" + r.get("codigo").asString(), null).status()).isEqualTo(200);
+    }
+
+    @Test
+    void elAdministradorConfirmaElPagoYDesdeAhoraRigeLaRegla() {
+        Local l = local(8, 24);
+        Respuesta nueva = reservar(l, MANANA, 10, 2);
+        Long id = nueva.get("id").asLong();
+        String codigo = nueva.get("codigo").asString();
+
+        assertThat(post("/api/admin/reservas/" + id + "/confirmar", null, "").status()).isEqualTo(401);
+        Respuesta confirmada = post("/api/admin/reservas/" + id + "/confirmar", admin(), "");
+        assertThat(confirmada.status()).isEqualTo(200);
+        assertThat(confirmada.get("estado").asString()).isEqualTo("CONFIRMADA");
+        assertThat(confirmada.get("venceEn").isNull()).isTrue();
+
+        // El cliente lo ve confirmado, y las dos horas siguen ocupadas.
+        assertThat(get("/api/reservas/" + codigo, null).get("estado").asString()).isEqualTo("CONFIRMADA");
+        assertThat(horas(l, MANANA).get(2).get("estado").asString()).isEqualTo("OCUPADA");
+        assertThat(horas(l, MANANA).get(3).get("estado").asString()).isEqualTo("OCUPADA");
+
+        assertThat(post("/api/admin/reservas/" + id + "/confirmar", admin(), "").status()).isEqualTo(400);
+        assertThat(post("/api/admin/reservas/999999/confirmar", admin(), "").status()).isEqualTo(404);
+    }
+
+    @Test
+    void unaReservaCanceladaNoSePuedeConfirmar() {
+        Local l = local(8, 24);
+        Respuesta nueva = reservar(l, MANANA, 10, 1);
+        delete("/api/reservas/" + nueva.get("codigo").asString(), null);
+        Respuesta r = post("/api/admin/reservas/" + nueva.get("id").asLong() + "/confirmar", admin(), "");
+        assertThat(r.status()).isEqualTo(400);
+        assertThat(r.get("error").asString()).contains("cancelada");
+    }
+
+    @Test
+    void siVenceElPlazoElHorarioQuedaLibreYLaReservaEsExpirada() {
+        Local l = local(8, 24);
+        Respuesta vieja = reservar(l, MANANA, 10, 2);
+        String codigo = vieja.get("codigo").asString();
+        // Se simula que pasaron los 120 minutos sin pago (la tarea o la próxima reserva la expiran).
+        jdbc.update("update reservas set vence_en = now() - interval '1 minute' where codigo = ?", codigo);
+
+        // La grilla ya muestra el horario libre, aunque la tarea no haya corrido.
+        assertThat(horas(l, MANANA).get(2).get("estado").asString()).isEqualTo("LIBRE");
+        assertThat(horas(l, MANANA).get(3).get("estado").asString()).isEqualTo("LIBRE");
+
+        Respuesta consulta = get("/api/reservas/" + codigo, null);
+        assertThat(consulta.get("estado").asString()).isEqualTo("EXPIRADA");
+        assertThat(consulta.get("cancelable").asBoolean()).isFalse();
+        Respuesta cancelar = delete("/api/reservas/" + codigo, null);
+        assertThat(cancelar.status()).isEqualTo(400);
+        assertThat(cancelar.get("error").asString()).contains("venció");
+
+        // Ya no está en la agenda, pero el historial la guarda como expirada.
+        for (JsonNode f : get("/api/admin/agenda?fecha=" + MANANA, admin()).cuerpo()) {
+            assertThat(f.get("codigo").asString()).isNotEqualTo(codigo);
+        }
+        String rango = "desde=" + MANANA + "&hasta=" + MANANA + "&sede=" + l.slug();
+        assertThat(get("/api/admin/historial?" + rango + "&estado=EXPIRADA", admin()).cuerpo().size()).isEqualTo(1);
+
+        // Otra persona toma ese horario sin esperar a nadie.
+        assertThat(reservar(l, MANANA, 10, 2).status()).isEqualTo(201);
+        // Y ya no se puede confirmar la vieja: el horario tiene nueva dueña.
+        Respuesta tarde = post("/api/admin/reservas/" + vieja.get("id").asLong() + "/confirmar", admin(), "");
+        assertThat(tarde.status()).isEqualTo(400);
+        assertThat(tarde.get("error").asString()).contains("otra persona");
+    }
+
+    @Test
+    void unComprobanteTardioSeConfirmaSiElHorarioSigueLibre() {
+        Local l = local(8, 24);
+        Respuesta vieja = reservar(l, MANANA, 14, 1);
+        jdbc.update("update reservas set vence_en = now() - interval '1 minute' where codigo = ?",
+            vieja.get("codigo").asString());
+
+        Respuesta r = post("/api/admin/reservas/" + vieja.get("id").asLong() + "/confirmar", admin(), "");
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.get("estado").asString()).isEqualTo("CONFIRMADA");
+        assertThat(horas(l, MANANA).get(6).get("estado").asString()).isEqualTo("OCUPADA");
+    }
+
     // ------------------------------------------------------------ administrador
 
     @Test
@@ -312,6 +407,7 @@ class ReservasTest extends IntegracionTest {
         assertThat(post("/api/admin/reservas", null, "{}").status()).isEqualTo(401);
         assertThat(post("/api/admin/bloqueos", null, "{}").status()).isEqualTo(401);
         assertThat(delete("/api/admin/reservas/1", null).status()).isEqualTo(401);
+        assertThat(post("/api/admin/reservas/1/confirmar", null, "").status()).isEqualTo(401);
     }
 
     @Test
