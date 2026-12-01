@@ -3,8 +3,8 @@
 > Claude lee este archivo al comenzar cada sesión, así que lo que esté aquí no hace falta repetirlo.
 
 ## Qué es
-Web para promocionar y reservar canchas de fútbol sintético por hora, con 4 sedes en 4
-distritos de Lima. Ver sedes y horarios es público y **reservar no pide cuenta**: el cliente elige
+Web para promocionar y reservar canchas de fútbol sintético por hora, con **una sola cancha por ahora** (se alquila para fútbol o vóley; eventos se coordinan con el administrador, Decisión 12):
+"Campo Deportivo La 5" (Av. La Paz 526, San Miguel; ver Decisión 11). Ver la cancha y sus horarios es público y **reservar no pide cuenta**: el cliente elige
 cancha, día y 1 a 3 horas seguidas, deja nombre, correo y teléfono, y recibe un **código de reserva**
 (RES-XXXXXXXX) con el que ve o cancela su reserva (hasta 2 h antes; después llama al administrador).
 Lo único con cuenta es el panel `/admin` (agenda del día, historial con filtros, cancelar, reserva

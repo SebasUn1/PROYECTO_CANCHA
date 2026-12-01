@@ -19,56 +19,17 @@ const horaEnLima = () => (process.env.MOCK_HORA ? Number(process.env.MOCK_HORA) 
 
 const TIPOS = { F5: 'Fútbol 5', F6: 'Fútbol 6', F7: 'Fútbol 7' }
 
-// Mismos datos que backend/src/main/resources/db/migration/V3__datos_demo.sql
+// Mismos datos que backend/src/main/resources/db/migration/V3 + V7 (una sola cancha activa)
 const SEDES = [
   {
-    id: 1, slug: 'los-olivos', nombre: 'Cancha Viva Los Olivos', distrito: 'Los Olivos',
-    direccion: 'Av. Carlos Izaguirre 1450', referencia: 'A dos cuadras del paradero principal',
+    id: 2, slug: 'san-miguel', nombre: 'Campo Deportivo La 5', distrito: 'San Miguel',
+    direccion: 'Av. La Paz 526', referencia: null,
     telefono: '+51 900 000 001',
-    descripcion: 'La sede más grande del norte: tres canchas de grass sintético con luz de estadio y graderías para los hinchas.',
-    servicios: ['Vestuarios', 'Estacionamiento', 'Cafetería', 'Graderías', 'Wi-Fi'],
-    horaApertura: 8, horaCierre: 24, horaNoche: 18,
-    canchas: [
-      { id: 1, nombre: 'Cancha 1', tipo: 'F7', techada: false, precioDia: 70, precioNoche: 110 },
-      { id: 2, nombre: 'Cancha 2', tipo: 'F7', techada: false, precioDia: 70, precioNoche: 110 },
-      { id: 3, nombre: 'Cancha 3', tipo: 'F5', techada: true, precioDia: 60, precioNoche: 90 },
-    ],
-  },
-  {
-    id: 2, slug: 'san-miguel', nombre: 'Cancha Viva San Miguel', distrito: 'San Miguel',
-    direccion: 'Av. La Marina 2310', referencia: 'Frente al parque, al costado de la botica',
-    telefono: '+51 900 000 002',
-    descripcion: 'Dos canchas a minutos de la Costa Verde. Buena para jugar después del trabajo.',
-    servicios: ['Vestuarios', 'Estacionamiento', 'Bebidas'],
+    descripcion: 'Cancha de grass sintético en San Miguel. Reserva tu hora en línea y paga por Yape o transferencia.',
+    servicios: [],
     horaApertura: 9, horaCierre: 24, horaNoche: 18,
     canchas: [
-      { id: 4, nombre: 'Cancha 1', tipo: 'F7', techada: false, precioDia: 80, precioNoche: 120 },
-      { id: 5, nombre: 'Cancha 2', tipo: 'F6', techada: false, precioDia: 70, precioNoche: 100 },
-    ],
-  },
-  {
-    id: 3, slug: 'surco', nombre: 'Cancha Viva Surco', distrito: 'Santiago de Surco',
-    direccion: 'Av. Primavera 1890', referencia: 'Por el centro comercial, ingreso por la calle lateral',
-    telefono: '+51 900 000 003',
-    descripcion: 'Tres canchas, una de ellas techada para jugar aunque llueva o caiga la garúa.',
-    servicios: ['Vestuarios', 'Duchas', 'Estacionamiento', 'Cafetería', 'Wi-Fi'],
-    horaApertura: 8, horaCierre: 23, horaNoche: 18,
-    canchas: [
-      { id: 6, nombre: 'Cancha 1', tipo: 'F7', techada: false, precioDia: 90, precioNoche: 140 },
-      { id: 7, nombre: 'Cancha 2', tipo: 'F7', techada: true, precioDia: 100, precioNoche: 150 },
-      { id: 8, nombre: 'Cancha 3', tipo: 'F5', techada: false, precioDia: 70, precioNoche: 110 },
-    ],
-  },
-  {
-    id: 4, slug: 'ate', nombre: 'Cancha Viva Ate', distrito: 'Ate',
-    direccion: 'Av. Nicolás Ayllón 3300', referencia: 'Cerca al óvalo, a una cuadra de la avenida',
-    telefono: '+51 900 000 004',
-    descripcion: 'Dos canchas amplias con estacionamiento propio. Se llena rápido los fines de semana.',
-    servicios: ['Vestuarios', 'Estacionamiento', 'Parrillas'],
-    horaApertura: 10, horaCierre: 24, horaNoche: 18,
-    canchas: [
-      { id: 9, nombre: 'Cancha 1', tipo: 'F7', techada: false, precioDia: 60, precioNoche: 95 },
-      { id: 10, nombre: 'Cancha 2', tipo: 'F6', techada: false, precioDia: 55, precioNoche: 85 },
+      { id: 4, nombre: 'Campo Deportivo La 5', tipo: 'F7', techada: false, precioDia: 80, precioNoche: 120 },
     ],
   },
 ]
@@ -151,6 +112,7 @@ function dto(r, conCliente) {
     venceEn: estadoReal(r) === 'PENDIENTE' ? r.venceEn : null,
     cliente: conCliente ? r.nombre : null, clienteEmail: conCliente ? r.email : null,
     clienteTelefono: conCliente ? r.telefono : null, notas: conCliente ? r.notas : null,
+    deporte: r.deporte,
   }
 }
 
@@ -177,7 +139,8 @@ const sesion = (u) => ({ token: `mock.${Buffer.from(u.email).toString('base64url
  * Valida y guarda las horas de una reserva. `tipo`: CLIENTE (con las reglas del cliente),
  * MANUAL o BLOQUEO (las del administrador).
  */
-function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, telefono, notas }) {
+function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, telefono, notas, deporte = 'FUTBOL' }) {
+  if (!/^(FUTBOL|VOLEY)$/i.test(deporte)) throw new ErrorApi(400, 'Deporte no válido. Elige fútbol o vóley')
   const par = canchaPorId.get(canchaId)
   if (!par) throw new ErrorApi(404, 'No encontramos esa cancha')
   const { cancha, sede } = par
@@ -210,7 +173,7 @@ function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, tel
     estado: tipo === 'CLIENTE' ? 'PENDIENTE' : 'CONFIRMADA',
     venceEn: tipo === 'CLIENTE' ? new Date(Date.now() + MINUTOS_PAGO * 60000).toISOString() : null,
     creadaEn: new Date().toISOString(), nombre: tipo === 'BLOQUEO' ? 'Bloqueo' : nombre.trim(),
-    email: email ? email.trim().toLowerCase() : null, telefono: telefono || null, notas: notas || null,
+    email: email ? email.trim().toLowerCase() : null, telefono: telefono || null, notas: notas || null, deporte: deporte.toUpperCase(),
   }
   reservas.push(r)
   return r

@@ -1,32 +1,92 @@
 import { Link } from 'react-router-dom'
 import { disponibilidad, listarSedes } from '../api/sedes'
-import FotoSede from '../components/FotoSede'
 import EstadoCarga from '../components/EstadoCarga'
+import FotoSede from '../components/FotoSede'
+import { IconoBalon, IconoPrecio, IconoReloj, IconoUbicacion } from '../components/Iconos'
 import PizarraHoy from '../components/PizarraHoy'
-import { MARCA } from '../config/marca'
+import { enlaceWhatsapp } from '../config/marca'
 import { useCarga } from '../hooks/useCarga'
-import { hoyEnLima, soles } from '../utils/fechas'
+import { formatoHora, hoyEnLima, soles } from '../utils/fechas'
 
 const PASOS = [
   {
-    titulo: 'Elige sede y día',
-    texto: 'Mira qué horas siguen libres en la sede que te queda más cerca.',
+    titulo: 'Elige el día',
+    texto: 'Mira qué horas siguen libres en la cancha, hoy o en los próximos 30 días.',
   },
   {
-    titulo: 'Toca un horario libre',
-    texto: 'Elige tu cancha y hasta 3 horas seguidas. Solo dejas tu nombre, correo y teléfono.',
+    titulo: 'Toca tu horario',
+    texto: 'Hasta 3 horas seguidas. Solo dejas tu nombre, correo y teléfono: no hace falta crear cuenta.',
   },
   {
-    titulo: 'Juega y paga en el local',
-    texto: 'No pagas nada en la web. Con tu código de reserva puedes cancelar hasta 2 horas antes.',
+    titulo: 'Paga y juega',
+    texto: 'Tienes 2 horas para pagar por Yape o transferencia y mandar el comprobante por WhatsApp. Con tu código puedes cancelar hasta 2 horas antes.',
   },
 ]
 
-function filaSede(sede) {
-  const desde = Math.min(...sede.canchas.map((c) => Number(c.precioDia)))
-  const mayor = sede.canchas.find((c) => c.tipo === 'F7') ?? sede.canchas[0]
-  const techadas = sede.canchas.filter((c) => c.techada).length
-  return { desde, tipo: mayor?.tipo, techadas }
+const direccionCompleta = (sede) => `${sede.direccion}, ${sede.distrito}, Lima`
+const enlaceMapa = (sede) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(direccionCompleta(sede))}`
+// Mapa incrustado sin clave de API: Google acepta la dirección en el parámetro q.
+const mapaIncrustado = (sede) => `https://www.google.com/maps?q=${encodeURIComponent(direccionCompleta(sede))}&output=embed`
+
+/** Resumen de tarifas de una sede: el precio mínimo de día y de noche entre sus canchas. */
+function tarifas(sede) {
+  const dia = Math.min(...sede.canchas.map((c) => Number(c.precioDia)))
+  const noche = Math.min(...sede.canchas.map((c) => Number(c.precioNoche)))
+  return { dia, noche }
+}
+
+/** Ficha del local: lo que alguien necesita antes de ir (dónde, a qué hora, cuánto) y cómo reservar. */
+function FichaLocal({ sede }) {
+  const { dia, noche } = tarifas(sede)
+  const cancha = sede.canchas[0]
+  const cierre = sede.horaCierre === 24 ? 'medianoche' : formatoHora(sede.horaCierre)
+  return (
+    <div className="local-grid">
+      <div className="local-info">
+        <FotoSede sede={sede} tipo={cancha?.tipo} />
+        <h3 className="local-nombre">{sede.nombre}</h3>
+        <ul className="local-datos">
+          <li>
+            <IconoUbicacion />
+            <span>{sede.direccion}, {sede.distrito}{sede.referencia && <small className="bloque suave">{sede.referencia}</small>}</span>
+          </li>
+          <li>
+            <IconoReloj />
+            <span>Atendemos de {formatoHora(sede.horaApertura)} a {cierre}, todos los días</span>
+          </li>
+          <li>
+            <IconoBalon />
+            <span>Se alquila para <strong>fútbol y vóley</strong>. Para eventos, escríbenos.</span>
+          </li>
+          {cancha && (
+            <li>
+              <IconoPrecio />
+              <span>
+                {cancha.tipoEtiqueta}{cancha.techada && ', techada'} · {soles(dia)} la hora de día
+                <small className="bloque suave">{soles(noche)} desde las {formatoHora(sede.horaNoche)} (luz de noche)</small>
+              </span>
+            </li>
+          )}
+        </ul>
+        {sede.servicios.length > 0 && (
+          <ul className="etiquetas">{sede.servicios.map((s) => <li key={s}>{s}</li>)}</ul>
+        )}
+        <div className="acciones">
+          <Link className="boton" to={`/sedes/${sede.slug}`}>Reservar mi hora</Link>
+          <a className="boton secundario" href={enlaceMapa(sede)} target="_blank" rel="noreferrer">Cómo llegar</a>
+          <a className="boton secundario" href={enlaceWhatsapp('Hola, quiero consultar por la cancha')} target="_blank" rel="noreferrer">WhatsApp</a>
+        </div>
+      </div>
+      <iframe
+        className="local-mapa"
+        title={`Mapa: ${sede.nombre}, ${sede.direccion}`}
+        src={mapaIncrustado(sede)}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
+    </div>
+  )
 }
 
 export default function InicioPage() {
@@ -36,6 +96,7 @@ export default function InicioPage() {
     const disponibilidades = await Promise.all(sedes.map((s) => disponibilidad(s.slug, hoy)))
     return { sedes, disponibilidades }
   }, [hoy])
+  const sede = datos?.sedes[0]
 
   return (
     <>
@@ -44,13 +105,16 @@ export default function InicioPage() {
           <div>
             <h1>¿Pichanga esta noche?</h1>
             <p className="hero-texto">
-              Reserva tu cancha por hora en {datos ? datos.sedes.length : 4} sedes de Lima. Elige el
-              horario, aparta tu turno y paga en el local.
+              {sede ? <>Reserva tu hora de fútbol o vóley en <strong>{sede.nombre}</strong>, en {sede.distrito}.</> : 'Reserva tu cancha por hora.'}{' '}
+              Elige el horario, aparta tu turno y paga por Yape o transferencia.
             </p>
+            {sede && (
+              <p className="hero-direccion"><IconoUbicacion /> {sede.direccion}, {sede.distrito}</p>
+            )}
             <div className="acciones">
-              <a className="boton" href="#sedes">
-                Ver las sedes
-              </a>
+              <Link className="boton" to={sede ? `/sedes/${sede.slug}` : '/'}>
+                Reservar mi hora
+              </Link>
               <a className="boton secundario" href="#como">
                 Cómo reservar
               </a>
@@ -73,41 +137,27 @@ export default function InicioPage() {
         </div>
       </section>
 
-      <section className="seccion" id="sedes">
+      <section className="seccion" id="local">
         <div className="contenedor">
-          <h2>Nuestras sedes</h2>
-          <p className="seccion-intro">Una cancha cerca de donde vives, trabajas o te juntas con los amigos.</p>
-          {datos && (
-            <ul className="sedes-lista">
-              {datos.sedes.map((sede) => {
-                const { desde, tipo, techadas } = filaSede(sede)
-                return (
-                  <li key={sede.slug} className="sede-fila">
-                    <FotoSede sede={sede} tipo={tipo} />
-                    <div>
-                      <h3>
-                        <Link to={`/sedes/${sede.slug}`}>{sede.distrito}</Link>
-                      </h3>
-                      <p>{sede.direccion}</p>
-                      <p className="suave">
-                        {sede.canchas.length} {sede.canchas.length === 1 ? 'cancha' : 'canchas'}
-                        {techadas > 0 && `, ${techadas} techada${techadas > 1 ? 's' : ''}`}
-                      </p>
-                    </div>
-                    <div className="sede-accion">
-                      <p className="sede-precio">
-                        <small>Desde</small> {soles(desde)} <small>la hora</small>
-                      </p>
-                      <Link className="boton" to={`/sedes/${sede.slug}`}>
-                        Ver horarios
-                      </Link>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+          <h2>Dónde jugar</h2>
+          <p className="seccion-intro">Ubicación, horario y tarifas de la cancha. Se alquila por hora para fútbol o vóley.</p>
+          {datos && datos.sedes.map((s) => <FichaLocal key={s.slug} sede={s} />)}
           {!datos && <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} />}
+        </div>
+      </section>
+
+      <section className="seccion" id="eventos">
+        <div className="contenedor eventos">
+          <div>
+            <h2>Eventos y otros usos</h2>
+            <p className="seccion-intro">
+              Además de fútbol y vóley, el local se puede alquilar para cumpleaños, torneos, actividades de empresa u
+              otros eventos. No se reservan en la web: los coordinamos contigo para ver fecha, horario y precio.
+            </p>
+          </div>
+          <a className="boton" href={enlaceWhatsapp('Hola, quiero consultar por un evento en la cancha')} target="_blank" rel="noreferrer">
+            Consultar por WhatsApp
+          </a>
         </div>
       </section>
 
@@ -124,8 +174,8 @@ export default function InicioPage() {
             ))}
           </ol>
           <p className="seccion-intro">
-            ¿Un cumpleaños, un torneo o un partido de la empresa? Escríbenos al WhatsApp {MARCA.whatsappVisible}{' '}
-            y lo coordinamos.
+            Si no ves el horario que buscas, escríbenos por{' '}
+            <a href={enlaceWhatsapp('Hola, quiero consultar por un horario')} target="_blank" rel="noreferrer">WhatsApp</a>.
           </p>
         </div>
       </section>

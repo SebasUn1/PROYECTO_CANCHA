@@ -156,3 +156,29 @@ Pedido del dueño del producto, para parecerse a la dinámica de Deporplaza.
 **Consecuencia:** migración `V6` (estados nuevos, `vence_en`, índice rehecho). Las reservas ya existentes quedan CONFIRMADAS. `ReservaDto` suma `venceEn`. Endpoint nuevo `POST /api/admin/reservas/{id}/confirmar`. Riesgo conocido: el administrador confirma a ojo mirando el comprobante; sin integración con el banco, un comprobante falso solo lo detecta una persona.
 
 **Agenda en vivo (2026-11-29):** para el día de hoy, cada cancha de la agenda muestra al costado quién juega ahora, quién jugó justo antes y quién sigue. Es solo frontend (`utils/enVivo.js`): sale de las mismas reservas de la agenda y de la hora de Lima, y la página se refresca sola cada 30 s. Lo cancelado y lo vencido no aparece. Cancelar una reserva ya pagada libera el horario pero no devuelve dinero: la pantalla se lo recuerda al administrador, que acuerda la devolución con el cliente.
+
+## Decisión 11 - Una sola cancha: "Campo Deportivo La 5"
+
+¿Con qué locales sale el producto?
+
+**Estado:** cerrada (2026-12-01) — **el negocio arranca con una sola cancha, Campo Deportivo La 5 (Av. La Paz 526, San Miguel). Las sedes y canchas de la demo se desactivan, no se borran.** Reemplaza la premisa de "4 sedes en 4 distritos".
+
+- **Cómo:** la migración `V7` pone `activa = FALSE` a las otras 3 sedes, a sus canchas y a la 2.ª cancha de San Miguel, y renombra la cancha restante. La API y la grilla solo muestran lo activo. No se borró nada porque las reservas ya hechas apuntan a esas canchas, y reactivar una sede es cambiar un booleano.
+- **Slug:** se mantiene `san-miguel` (URL `/sedes/san-miguel` y foto `public/sedes/san-miguel.jpg`). El modelo sigue siendo sede → canchas, así que crecer a más locales no pide rediseñar nada.
+- **Portada:** como hay un solo local, `InicioPage` pasa de "lista de sedes" a una ficha del local (dirección, horario, tarifas, botones de reservar / cómo llegar / WhatsApp) con mapa de Google incrustado. La guía visual salió de la skill `ui-ux-pro-max` (instalada en `.claude/skills/`): en servicios locales con reserva, la ubicación, el horario y el botón de reservar van siempre a la vista; iconos SVG en vez de emojis; objetivos táctiles de 44 px.
+- **Pendiente de confirmar con el dueño:** teléfono/WhatsApp real, tipo de cancha (el nombre "La 5" podría ser Fútbol 5), precios, horario de atención y servicios. Hoy son valores provisionales.
+
+**Consecuencia:** la demo (`frontend/dev/mock-api.mjs`) tiene la misma única sede. Riesgo: `docs/datos-simulados.sql` genera reservas para canchas de la demo; las de canchas desactivadas no se ven.
+
+## Decisión 12 - La cancha se alquila para fútbol o vóley; los eventos se coordinan aparte
+
+¿Qué se puede reservar en la web, y qué no?
+
+**Estado:** cerrada (2026-12-01) — **cada reserva lleva un `deporte` (FUTBOL o VOLEY) sobre la misma cancha y el mismo horario. Los eventos (cumpleaños, torneos, actividades de empresa) no se reservan en la web: se coordinan por WhatsApp con el administrador.**
+
+- **Un solo calendario:** vóley y fútbol comparten el espacio, así que ocupan el mismo turno y el índice único de la Decisión 4 los protege igual. No hay "cancha de vóley" aparte. Si algún día vóley fuera otro espacio físico o tuviera otro precio, ahí sí habría que crear una cancha nueva o precios por deporte.
+- **Datos:** migración `V8` agrega `reservas.deporte` (`FUTBOL` por defecto, así que lo anterior sigue siendo fútbol). El cliente lo elige en el formulario; el administrador también al anotar una reserva manual. Un bloqueo no tiene deporte. Se ve en el panel, en la página y en el correo de la reserva.
+- **Mismo precio:** no cambia con el deporte; si el dueño quiere tarifas distintas es una decisión nueva.
+- **Eventos:** la portada tiene una sección "Eventos y otros usos" con un botón a WhatsApp, y el formulario de reserva avisa lo mismo. Para dejar ese horario ocupado mientras se coordina, el administrador usa "Bloquear horas" con el motivo.
+
+**Consecuencia:** `ReservaDto`, `ReservaRequest` y `AdminReservaRequest` suman `deporte` (opcional al pedir; si falta, FUTBOL; si no es válido, 400). Riesgo: el local debe armar la cancha según el deporte reservado; el sistema solo lo anota, no lo valida.

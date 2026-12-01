@@ -393,3 +393,35 @@ p { margin: 0 0 8px; }
 .visor-bloque.jugando { border-left-color: var(--cesped); background: var(--cesped-claro); padding: 6px 10px; border-radius: 0 var(--radio) var(--radio) 0; }
 .visor-etiqueta { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: var(--suave); }
 @media (max-width: 900px) { .agenda-cuerpo.con-visor { grid-template-columns: 1fr; } }
+
+/* ---------- Portada de un solo local: ficha + mapa ---------- */
+.hero-direccion { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 4px 0 20px; }
+.hero-direccion svg { color: var(--banda); flex: none; }
+.icono-linea { vertical-align: -4px; color: var(--banda); }
+
+.local-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; margin-top: 32px; align-items: stretch; }
+.local-info { display: grid; gap: 16px; align-content: start; }
+.local-nombre { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+.local-datos { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.local-datos li { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: start; }
+.local-datos svg { color: var(--cesped); margin-top: 2px; }
+.local-info .acciones .boton { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.local-mapa { width: 100%; min-height: 360px; height: 100%; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--cesped-claro); }
+
+@media (max-width: 800px) {
+  .local-grid { grid-template-columns: 1fr; gap: 24px; }
+  .local-mapa { min-height: 280px; }
+}
+
+/* ---------- Deporte en el formulario y bloque de eventos ---------- */
+.deporte-opciones { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.deporte-opciones legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.deporte-opciones .opcion {
+  flex: 1 1 120px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  padding: 8px 14px; border: 2px solid var(--linea); border-radius: var(--radio); cursor: pointer; font-weight: 700; background: var(--papel);
+}
+.deporte-opciones .opcion.activa { border-color: var(--cesped); background: var(--cesped-claro); }
+.deporte-opciones .opcion:has(input:focus-visible) { outline: 3px solid var(--banda); outline-offset: 2px; }
+.deporte-opciones small { flex-basis: 100%; }
+.eventos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+.eventos .boton { min-height: 44px; display: inline-flex; align-items: center; }

@@ -9,7 +9,7 @@ export default function AppLayout() {
         <div className="contenedor cabecera-dentro">
           <Link to="/" className="logo">{MARCA.nombre}</Link>
           <nav aria-label="Principal">
-            <a href="/#sedes">Sedes</a>
+            <a href="/#local">Dónde jugar</a>
             <a href="/#como" className="solo-ancho">Cómo reservar</a>
             <NavLink to="/reserva">Consultar mi reserva</NavLink>
           </nav>
@@ -30,7 +30,7 @@ export default function AppLayout() {
             </a>
           </p>
           <p className="pie-nota">
-            Precios referenciales por hora. El pago se hace en el local. · <Link to="/admin">Administración</Link>
+            Precios por hora. Pagas por Yape o transferencia y envías el comprobante por WhatsApp. · <Link to="/admin">Administración</Link>
           </p>
         </div>
       </footer>

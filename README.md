@@ -1,8 +1,8 @@
 # Cancha Viva
 
-Web para promocionar y reservar canchas de fútbol sintético: 4 sedes en 4 distritos de
-Lima (Los Olivos, San Miguel, Santiago de Surco y Ate). Cualquiera ve sedes y horarios
-libres y reserva **sin crear cuenta**: elige cancha, día y hasta 3 horas seguidas, y recibe un
+Web para promocionar y reservar la cancha de fútbol sintético **Campo Deportivo La 5**
+(Av. La Paz 526, San Miguel, Lima). Cualquiera ve el local y sus horarios
+libres y reserva **sin crear cuenta** (para fútbol o vóley; los eventos se coordinan por WhatsApp): elige cancha, día y hasta 3 horas seguidas, y recibe un
 código de reserva (también por correo) para verla o cancelarla. **No hay pasarela de pago**: la reserva nace "por pagar" y
 aparta el turno 120 minutos; el cliente manda su comprobante por WhatsApp y el administrador la confirma (si no paga, el horario se libera). El dueño gestiona todo desde un panel en `/admin`.
 
@@ -92,9 +92,10 @@ cd frontend && npm run lint && npm test && npm run build
 
 ## Datos de ejemplo
 
-Las 4 sedes, sus 10 canchas, precios, direcciones y teléfonos son de **demostración**
-(`backend/src/main/resources/db/migration/V3__datos_demo.sql`). Cámbialos por los reales
-con una migración nueva (`V6__...`); no se edita una migración ya aplicada. El nombre de
+El nombre y la dirección del local son reales (migración `V7`). El teléfono, los precios (S/ 80 día, S/ 120 noche),
+el tipo de cancha (Fútbol 7) y el horario (9:00 a medianoche) son **provisionales**, y las otras sedes y canchas de la demo
+(`V3__datos_demo.sql`) quedaron desactivadas, no borradas. Cambia lo provisional
+con una migración nueva (`V8__...`); no se edita una migración ya aplicada. El nombre de
 la marca y el WhatsApp están en `frontend/src/config/marca.js`.
 
 Para ver el panel con vida hay reservas **simuladas** en `docs/datos-simulados.sql` (no es una

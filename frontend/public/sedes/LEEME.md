@@ -4,10 +4,7 @@ Pon aquí una foto por sede, con el **slug de la sede** como nombre y extensión
 
 | Sede | Archivo |
 | --- | --- |
-| Los Olivos | `los-olivos.jpg` |
-| San Miguel | `san-miguel.jpg` |
-| Surco | `surco.jpg` |
-| Ate | `ate.jpg` |
+| Campo Deportivo La 5 (San Miguel) | `san-miguel.jpg` |
 
 - Formato horizontal (4:3), de unos 1200 px de ancho y menos de 400 KB.
 - Si falta una foto, la página muestra el esquema de la cancha en su lugar: nada se rompe.

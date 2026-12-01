@@ -112,7 +112,8 @@ export default function AdminAgendaPage() {
                 return (
                   <section key={cancha.id} className="agenda-cancha" aria-label={`${cancha.nombre}, ${sede.nombre}`}>
                     <h3>
-                      {cancha.nombre} <small>({cancha.tipoEtiqueta}{cancha.techada && ', techada'})</small>
+                      {/* Con una sola cancha que se llama igual que el local, repetir el nombre confunde. */}
+                      {cancha.nombre === sede.nombre ? 'Cancha' : cancha.nombre} <small>({cancha.tipoEtiqueta}{cancha.techada && ', techada'})</small>
                       <span className="agenda-cuenta">
                         {delDia.length === 0 ? 'libre todo el día' : `${delDia.length} ${delDia.length === 1 ? 'reserva' : 'reservas'} · ${soles(cobrar)}`}
                       </span>

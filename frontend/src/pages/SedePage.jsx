@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { crearReserva } from '../api/reservas'
 import { disponibilidad, obtenerSede } from '../api/sedes'
 import EstadoCarga from '../components/EstadoCarga'
+import { IconoUbicacion } from '../components/Iconos'
 import GrillaCanchas from '../components/GrillaCanchas'
 import ModalReserva from '../components/ModalReserva'
 import { useCarga } from '../hooks/useCarga'
@@ -102,10 +103,10 @@ export default function SedePage() {
     <>
       <section className="sede-encabezado">
         <div className="contenedor">
-          <Link to="/" className="volver">Todas las sedes</Link>
+          <Link to="/" className="volver">Volver al inicio</Link>
           <h1 className="sede-titulo">{sede.nombre}</h1>
           <p className="sede-direccion">
-            <span aria-hidden="true">📍</span> {sede.direccion}, {sede.distrito}
+            <IconoUbicacion className="icono-linea" /> {sede.direccion}, {sede.distrito}
           </p>
           <ul className="etiquetas centradas">
             {sede.servicios.map((s) => <li key={s}>{s}</li>)}
