@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { bloquearHoras, crearReservaManual } from '../../api/admin'
+import { DEPORTES } from '../../utils/deporte'
 import { formatoHora, hoyEnLima } from '../../utils/fechas'
 
 /**
@@ -20,6 +21,7 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
   const [telefono, setTelefono] = useState('')
   const [email, setEmail] = useState('')
   const [texto, setTexto] = useState('') // notas (manual) o motivo (bloqueo)
+  const [deporte, setDeporte] = useState('FUTBOL')
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
 
@@ -49,7 +51,7 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
       else {
         await crearReservaManual({
           ...base, nombre: nombre.trim(), telefono: telefono || undefined,
-          email: email.trim() || undefined, notas: texto.trim() || undefined,
+          email: email.trim() || undefined, notas: texto.trim() || undefined, deporte,
         })
       }
       onGuardado()
@@ -121,6 +123,12 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
                 <input id="f-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={160} />
               </label>
             </div>
+            <label className="campo" htmlFor="f-deporte">
+              <span>Deporte</span>
+              <select id="f-deporte" value={deporte} onChange={(e) => setDeporte(e.target.value)}>
+                {DEPORTES.map((d) => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
+              </select>
+            </label>
             <label className="campo" htmlFor="f-notas">
               <span>Notas (opcional)</span>
               <input id="f-notas" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={300} />

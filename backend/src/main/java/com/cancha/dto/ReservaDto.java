@@ -15,13 +15,13 @@ import com.cancha.model.Reserva;
  * vienen llenos para el administrador; para el cliente, que entra con su código, van en
  * null. {@code sedeTelefono} es el número al que llamar o escribir por WhatsApp para mandar
  * el comprobante de pago o acordar un cambio o una devolución. {@code venceEn} es el límite
- * para pagar y solo viene con valor si el estado es PENDIENTE.
+ * para pagar y solo viene con valor si el estado es PENDIENTE. {@code deporte} es FUTBOL o VOLEY.
  */
 public record ReservaDto(Long id, String codigo, String tipo, Long canchaId, String canchaNombre,
                          String canchaTipo, String sedeSlug, String sedeNombre, String distrito,
                          String sedeTelefono, LocalDate fecha, int hora, int duracion, BigDecimal precio,
                          String estado, boolean cancelable, boolean pasada, Instant creadaEn, Instant venceEn,
-                         String cliente, String clienteEmail, String clienteTelefono, String notas) {
+                         String deporte, String cliente, String clienteEmail, String clienteTelefono, String notas) {
 
     /**
      * @param filas las horas de UNA misma reserva, ordenadas por hora (no vacía)
@@ -38,6 +38,7 @@ public record ReservaDto(Long id, String codigo, String tipo, Long canchaId, Str
             cancha.getTipo().etiqueta(), sede.getSlug(), sede.getNombre(), sede.getDistrito(), sede.getTelefono(),
             r.getFecha(), r.getHora(), filas.size(), total, estado.name(), cancelable, pasada,
             r.getCreatedAt(), estado == EstadoReserva.PENDIENTE ? r.getVenceEn() : null,
+            r.getDeporte().name(),
             conCliente ? r.getNombreContacto() : null,
             conCliente ? r.getEmailContacto() : null, conCliente ? r.getTelefonoContacto() : null,
             conCliente ? r.getNotas() : null);

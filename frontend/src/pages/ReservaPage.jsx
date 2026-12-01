@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { etiquetaDeporte } from '../utils/deporte'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { cancelarReserva, verReserva } from '../api/reservas'
 import EstadoCarga from '../components/EstadoCarga'
@@ -84,6 +85,7 @@ export default function ReservaPage() {
           <dl>
             <div><dt>Sede</dt><dd>{r.sedeNombre}</dd></div>
             <div><dt>Cancha</dt><dd>{r.canchaNombre} ({r.canchaTipo})</dd></div>
+            <div><dt>Deporte</dt><dd>{etiquetaDeporte(r.deporte)}</dd></div>
             <div><dt>Fecha</dt><dd>{fechaCorta(r.fecha)}</dd></div>
             <div><dt>Horario</dt><dd>{rangoHora(r.hora, r.duracion)}</dd></div>
             <div><dt>Duración</dt><dd>{r.duracion} {r.duracion === 1 ? 'hora' : 'horas'}</dd></div>

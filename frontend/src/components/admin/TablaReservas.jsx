@@ -1,4 +1,5 @@
 import { fechaCorta, rangoHora, soles } from '../../utils/fechas'
+import { etiquetaDeporte } from '../../utils/deporte'
 import { etiquetaEstado, horaLima } from '../../utils/pago'
 
 const TIPOS = { CLIENTE: 'Web', MANUAL: 'Manual', BLOQUEO: 'Bloqueo' }
@@ -39,7 +40,10 @@ export default function TablaReservas({ filas, mostrarFecha = false, ocultarCanc
                 {!ocultarCancha && (
                   <td>{r.canchaNombre} ({r.canchaTipo})<small className="bloque suave">{r.sedeNombre}</small></td>
                 )}
-                <td><span className={`insignia ${r.tipo.toLowerCase()}`}>{TIPOS[r.tipo]}</span></td>
+                <td>
+                  <span className={`insignia ${r.tipo.toLowerCase()}`}>{TIPOS[r.tipo]}</span>
+                  {!bloqueo && <small className="bloque suave">{etiquetaDeporte(r.deporte)}</small>}
+                </td>
                 <td>
                   {bloqueo ? r.notas : r.cliente}
                   {!bloqueo && r.clienteEmail && <small className="bloque suave">{r.clienteEmail}</small>}

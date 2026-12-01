@@ -180,7 +180,7 @@ public class EmailService {
                 <p>Hola <strong>%s</strong>,</p>
                 <p>%s</p>
                 <table style="width:100%%;background:#f4f7f2;padding:12px;border-radius:6px">
-                  %s%s%s%s%s%s
+                  %s%s%s%s%s%s%s
                 </table>
                 %s
                 %s
@@ -196,6 +196,7 @@ public class EmailService {
             intro,
             fila.formatted("Número de reserva", HtmlUtils.htmlEscape(r.codigo())),
             fila.formatted("Cancha", HtmlUtils.htmlEscape(r.canchaNombre() + " (" + r.canchaTipo() + ")")),
+            fila.formatted("Deporte", HtmlUtils.htmlEscape(com.cancha.model.Deporte.desde(r.deporte()).etiqueta())),
             fila.formatted("Sede", HtmlUtils.htmlEscape(r.sedeNombre())),
             fila.formatted("Fecha y hora", fechaLarga(r.fecha()) + ", " + hora(r.hora()) + " a "
                 + hora(r.hora() + r.duracion())),

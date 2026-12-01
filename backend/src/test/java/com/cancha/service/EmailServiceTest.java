@@ -16,7 +16,7 @@ class EmailServiceTest {
     private static ReservaDto reserva(String estado, Instant venceEn) {
         return new ReservaDto(1L, "RES-ABCD2345", "CLIENTE", 3L, "Cancha 1", "Fútbol 7", "surco", "Sede Surco",
             "Surco", "999111222", LocalDate.of(2026, 11, 29), 7, 2, new BigDecimal("230.00"), estado, true,
-            false, Instant.now(), venceEn, null, null, null, null);
+            false, Instant.now(), venceEn, "FUTBOL", null, null, null, null);
     }
 
     private static ReservaDto reserva() {
@@ -41,7 +41,7 @@ class EmailServiceTest {
         assertThat(EmailService.enlaceWhatsApp(reserva())).startsWith("https://wa.me/51999111222?text=Hola");
         ReservaDto conPrefijo = new ReservaDto(1L, "RES-ABCD2345", "CLIENTE", 3L, "Cancha 1", "Fútbol 7", "surco",
             "Sede Surco", "Surco", "+51 900 000 001", LocalDate.of(2026, 11, 29), 7, 1, new BigDecimal("70"),
-            "PENDIENTE", true, false, Instant.now(), null, null, null, null, null);
+            "PENDIENTE", true, false, Instant.now(), null, "FUTBOL", null, null, null, null);
         assertThat(EmailService.enlaceWhatsApp(conPrefijo)).startsWith("https://wa.me/51900000001?text=");
     }
 

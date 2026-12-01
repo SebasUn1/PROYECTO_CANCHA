@@ -75,6 +75,10 @@ public class Reserva {
     @Column
     private String notas;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Deporte deporte = Deporte.FUTBOL;
+
     /** Hasta cuándo se espera el pago. Solo tiene valor mientras la reserva está PENDIENTE. */
     @Column(name = "vence_en")
     private Instant venceEn;
@@ -84,7 +88,7 @@ public class Reserva {
 
     public Reserva(Cancha cancha, LocalDate fecha, int hora, BigDecimal precio, UUID grupo, String codigo,
                    TipoReserva tipo, String nombreContacto, String emailContacto, String telefonoContacto,
-                   String notas) {
+                   String notas, Deporte deporte) {
         this.cancha = cancha;
         this.fecha = fecha;
         this.hora = hora;
@@ -96,6 +100,7 @@ public class Reserva {
         this.emailContacto = emailContacto;
         this.telefonoContacto = telefonoContacto;
         this.notas = notas;
+        this.deporte = deporte;
     }
 
     public Long getId() {
@@ -148,6 +153,10 @@ public class Reserva {
 
     public String getTelefonoContacto() {
         return telefonoContacto;
+    }
+
+    public Deporte getDeporte() {
+        return deporte;
     }
 
     public String getNotas() {

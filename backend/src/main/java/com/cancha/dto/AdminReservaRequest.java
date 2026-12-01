@@ -19,5 +19,6 @@ public record AdminReservaRequest(
     @NotBlank @Size(max = 120) String nombre,
     @Pattern(regexp = "\\d{9}", message = "debe tener 9 dígitos") String telefono,
     @Email @Size(max = 160) String email,
-    @Size(max = 300) String notas) {
+    @Size(max = 300) String notas,
+    @Pattern(regexp = "(?i)FUTBOL|VOLEY", message = "debe ser FUTBOL o VOLEY") String deporte) {
 }

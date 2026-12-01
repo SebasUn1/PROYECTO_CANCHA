@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DEPORTES } from '../utils/deporte'
 import { fechaCorta, rangoHora, soles } from '../utils/fechas'
 import { MINUTOS_PAGO } from '../utils/pago'
 
@@ -13,6 +14,7 @@ export default function ModalReserva({ sede, cancha, fecha, inicio, duracion, to
   const [email, setEmail] = useState('')
   const [telefono, setTelefono] = useState('')
   const [notas, setNotas] = useState('')
+  const [deporte, setDeporte] = useState('FUTBOL')
 
   useEffect(() => {
     const dialogo = ref.current
@@ -21,7 +23,7 @@ export default function ModalReserva({ sede, cancha, fecha, inicio, duracion, to
 
   function enviar(e) {
     e.preventDefault()
-    onConfirmar({ nombre: nombre.trim(), email: email.trim(), telefono, notas: notas.trim() || undefined })
+    onConfirmar({ nombre: nombre.trim(), email: email.trim(), telefono, deporte, notas: notas.trim() || undefined })
   }
 
   return (
@@ -42,6 +44,18 @@ export default function ModalReserva({ sede, cancha, fecha, inicio, duracion, to
           <div><dt>Día</dt><dd>{fechaCorta(fecha)}</dd></div>
           <div><dt>Horario</dt><dd>{rangoHora(inicio, duracion)} ({duracion === 1 ? '1 hora' : `${duracion} horas`})</dd></div>
         </dl>
+
+        <fieldset className="deporte-opciones">
+          <legend>¿Para qué deporte? *</legend>
+          {DEPORTES.map((d) => (
+            <label key={d.valor} className={deporte === d.valor ? "opcion activa" : "opcion"}>
+              <input type="radio" name="deporte" value={d.valor} checked={deporte === d.valor}
+                onChange={() => setDeporte(d.valor)} />
+              {d.etiqueta}
+            </label>
+          ))}
+          <small className="suave">¿Un cumpleaños, torneo u otro evento? Escríbenos por WhatsApp: se coordina aparte.</small>
+        </fieldset>
 
         <label className="campo" htmlFor="res-nombre">
           <span>Nombre completo *</span>

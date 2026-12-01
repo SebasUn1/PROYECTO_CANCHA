@@ -29,6 +29,7 @@ import com.cancha.dto.BloqueoRequest;
 import com.cancha.dto.ReservaDto;
 import com.cancha.dto.ReservaRequest;
 import com.cancha.model.Cancha;
+import com.cancha.model.Deporte;
 import com.cancha.model.EstadoReserva;
 import com.cancha.model.Reserva;
 import com.cancha.model.Sede;
@@ -118,7 +119,7 @@ public class ReservaService {
         }
 
         List<Reserva> filas = apartar(cancha, req.fecha(), hora, duracion, TipoReserva.CLIENTE, nombre, email,
-            telefono, vacioANull(req.notas()), "Ese horario ya fue reservado. Elige otro");
+            telefono, vacioANull(req.notas()), Deporte.desde(req.deporte()), "Ese horario ya fue reservado. Elige otro");
         ReservaDto dto = dto(filas, false);
         avisarPorCorreo(dto, nombre, email);
         return dto;
@@ -258,7 +259,7 @@ public class ReservaService {
         int duracion = req.duracion() == null ? 1 : req.duracion();
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.MANUAL,
             req.nombre().trim(), vacioANull(req.email()) == null ? null : req.email().trim().toLowerCase(Locale.ROOT),
-            vacioANull(req.telefono()), vacioANull(req.notas()), OCUPADO_ADMIN);
+            vacioANull(req.telefono()), vacioANull(req.notas()), Deporte.desde(req.deporte()), OCUPADO_ADMIN);
         return dto(filas, true);
     }
 
@@ -269,7 +270,7 @@ public class ReservaService {
         validarFechaAdmin(req.fecha(), ahora);
         int duracion = req.duracion() == null ? 1 : req.duracion();
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.BLOQUEO, "Bloqueo",
-            null, null, req.motivo().trim(), OCUPADO_ADMIN);
+            null, null, req.motivo().trim(), Deporte.FUTBOL, OCUPADO_ADMIN);
         return dto(filas, true);
     }
 
@@ -298,7 +299,8 @@ public class ReservaService {
      * los tres tipos: el horario de la sede y que ninguna hora esté tomada.
      */
     private List<Reserva> apartar(Cancha cancha, LocalDate fecha, int hora, int duracion, TipoReserva tipo,
-                                  String nombre, String email, String telefono, String notas, String mensajeOcupado) {
+                                  String nombre, String email, String telefono, String notas, Deporte deporte,
+                                  String mensajeOcupado) {
         Sede sede = cancha.getSede();
         // Un horario con el plazo de pago vencido está libre aunque la tarea aún no lo haya marcado.
         expirarVencidas();
@@ -323,7 +325,8 @@ public class ReservaService {
         List<Reserva> nuevas = new ArrayList<>();
         for (int h = hora; h < hora + duracion; h++) {
             BigDecimal precio = tipo == TipoReserva.BLOQUEO ? BigDecimal.ZERO : cancha.precioPara(h);
-            Reserva fila = new Reserva(cancha, fecha, h, precio, grupo, codigo, tipo, nombre, email, telefono, notas);
+            Reserva fila = new Reserva(cancha, fecha, h, precio, grupo, codigo, tipo, nombre, email, telefono, notas,
+                deporte);
             if (venceEn != null) {
                 fila.esperarPago(venceEn);
             }

@@ -130,6 +130,28 @@ class ReservasTest extends IntegracionTest {
     }
 
     @Test
+    void laCanchaSeReservaParaFutbolOVoleyYSinDecirNadaEsFutbol() {
+        Local l = local(8, 24);
+        assertThat(reservar(l, MANANA, 10, 1).get("deporte").asString()).isEqualTo("FUTBOL");
+
+        Respuesta voley = postDesde(ipNueva(), "/api/reservas", """
+            {"canchaId": %d, "fecha": "%s", "hora": 12, "nombre": "Gabi", "email": "%s",
+             "telefono": "987654321", "deporte": "VOLEY"}
+            """.formatted(l.canchaId(), MANANA, correoUnico("voley")));
+        assertThat(voley.status()).isEqualTo(201);
+        assertThat(voley.get("deporte").asString()).isEqualTo("VOLEY");
+        // Con su código se ve el mismo deporte.
+        String codigo = voley.get("codigo").asString();
+        assertThat(get("/api/reservas/" + codigo, null).get("deporte").asString()).isEqualTo("VOLEY");
+
+        Respuesta raro = postDesde(ipNueva(), "/api/reservas", """
+            {"canchaId": %d, "fecha": "%s", "hora": 14, "nombre": "Gabi", "email": "%s",
+             "telefono": "987654321", "deporte": "TENIS"}
+            """.formatted(l.canchaId(), MANANA, correoUnico("tenis")));
+        assertThat(raro.status()).isEqualTo(400);
+    }
+
+    @Test
     void sinNombreCorreoYTelefonoNoSeReserva() {
         Local l = local(8, 24);
         Respuesta sinNada = postDesde(ipNueva(), "/api/reservas",
