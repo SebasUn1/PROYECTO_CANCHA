@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { bloquearHoras, crearReservaManual } from '../../api/admin'
-import { DEPORTES } from '../../utils/deporte'
-import { formatoHora, hoyEnLima } from '../../utils/fechas'
+import { DEPORTES_ADMIN } from '../../utils/deporte'
+import { formatoHora, hoyEnLima, soles } from '../../utils/fechas'
+import { tarifaTotal } from '../../utils/precio'
 
 /**
  * Formulario del panel para dos cosas parecidas: anotar una reserva a mano (alguien llamó
@@ -22,6 +23,9 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
   const [email, setEmail] = useState('')
   const [texto, setTexto] = useState('') // notas (manual) o motivo (bloqueo)
   const [deporte, setDeporte] = useState('FUTBOL')
+  // El precio arranca con la tarifa de la cancha y se puede cambiar (descuento, evento). Mientras no se toque, sigue a la tarifa.
+  const [precioEscrito, setPrecioEscrito] = useState('')
+  const [precioTocado, setPrecioTocado] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
 
@@ -40,6 +44,11 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
 
   const horas = Array.from({ length: sede.horaCierre - sede.horaApertura }, (_, i) => sede.horaApertura + i)
   const maxDuracion = Math.min(12, sede.horaCierre - hora)
+  const cancha = sede.canchas.find((c) => c.id === Number(canchaId))
+  const evento = deporte === 'EVENTO'
+  const tarifa = cancha ? tarifaTotal(cancha, sede, hora, duracion) : 0
+  // Un evento no tiene tarifa: el precio se acuerda y se escribe.
+  const precioMostrado = precioTocado ? precioEscrito : evento ? '' : String(tarifa)
 
   async function enviar(e) {
     e.preventDefault()
@@ -52,6 +61,7 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
         await crearReservaManual({
           ...base, nombre: nombre.trim(), telefono: telefono || undefined,
           email: email.trim() || undefined, notas: texto.trim() || undefined, deporte,
+          precio: precioTocado || evento ? Number(precioMostrado) : undefined,
         })
       }
       onGuardado()
@@ -125,9 +135,21 @@ export default function FormularioAdmin({ modo, sedes, fechaInicial, onGuardado,
             </div>
             <label className="campo" htmlFor="f-deporte">
               <span>Deporte</span>
-              <select id="f-deporte" value={deporte} onChange={(e) => setDeporte(e.target.value)}>
-                {DEPORTES.map((d) => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
+              <select id="f-deporte" value={deporte}
+                onChange={(e) => { setDeporte(e.target.value); setPrecioTocado(false); setPrecioEscrito('') }}>
+                {DEPORTES_ADMIN.map((d) => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
               </select>
+            </label>
+            <label className="campo" htmlFor="f-precio">
+              <span>Precio total (S/){evento && ' *'}</span>
+              <input id="f-precio" type="number" inputMode="decimal" min="0" max="999999" step="0.01"
+                value={precioMostrado} required={evento}
+                onChange={(e) => { setPrecioEscrito(e.target.value); setPrecioTocado(true) }} />
+              <small className="suave">
+                {evento
+                  ? 'Escribe el precio acordado para el evento.'
+                  : `Tarifa de la cancha: ${soles(tarifa)}. Cámbialo si hay un descuento o un acuerdo.`}
+              </small>
             </label>
             <label className="campo" htmlFor="f-notas">
               <span>Notas (opcional)</span>

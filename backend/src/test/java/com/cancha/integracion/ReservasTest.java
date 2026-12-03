@@ -151,6 +151,136 @@ class ReservasTest extends IntegracionTest {
         assertThat(raro.status()).isEqualTo(400);
     }
 
+    private static String manualCon(Long canchaId, LocalDate fecha, int hora, int duracion, String deporte, String precio) {
+        return """
+            {"canchaId": %d, "fecha": "%s", "hora": %d, "duracion": %d, "nombre": "Evento Prueba",
+             "deporte": "%s"%s}
+            """.formatted(canchaId, fecha, hora, duracion, deporte, precio == null ? "" : ", \"precio\": " + precio);
+    }
+
+    @Test
+    void elAdministradorAnotaEventosConPrecioYPuedeAjustarElPrecioDeUnPartido() {
+        Local l = local(8, 24);
+        // Un evento exige precio: la tarifa de la cancha no dice cuánto vale.
+        assertThat(post("/api/admin/reservas", admin(), manualCon(l.canchaId(), MANANA, 10, 3, "EVENTO", null)).status())
+            .isEqualTo(400);
+        Respuesta evento = post("/api/admin/reservas", admin(), manualCon(l.canchaId(), MANANA, 10, 3, "EVENTO", "500.50"));
+        assertThat(evento.status()).isEqualTo(201);
+        assertThat(evento.get("deporte").asString()).isEqualTo("EVENTO");
+        assertThat(evento.get("estado").asString()).isEqualTo("CONFIRMADA");
+        assertThat(evento.get("precio").asDouble()).isEqualTo(500.5);
+        assertThat(evento.get("duracion").asInt()).isEqualTo(3);
+
+        // Sin precio rige la tarifa (dos horas de noche a 110); con precio, el acordado (un descuento).
+        assertThat(post("/api/admin/reservas", admin(), manualCon(l.canchaId(), MANANA, 20, 2, "FUTBOL", null))
+            .get("precio").asDouble()).isEqualTo(220.0);
+        Respuesta conDescuento = post("/api/admin/reservas", admin(), manualCon(l.canchaId(), MANANA, 14, 1, "VOLEY", "50"));
+        assertThat(conDescuento.get("precio").asDouble()).isEqualTo(50.0);
+        assertThat(conDescuento.get("deporte").asString()).isEqualTo("VOLEY");
+
+        // Un cliente de la web no puede pedir un evento ni fijar el precio.
+        Respuesta cliente = postDesde(ipNueva(), "/api/reservas", """
+            {"canchaId": %d, "fecha": "%s", "hora": 16, "nombre": "Gabi", "email": "%s",
+             "telefono": "987654321", "deporte": "EVENTO"}
+            """.formatted(l.canchaId(), MANANA, correoUnico("evento")));
+        assertThat(cliente.status()).isEqualTo(400);
+    }
+
+    @Test
+    void elAdministradorEditaLaDuracionYElPrecioDeUnaReservaConfirmada() {
+        Local l = local(8, 24);
+        Respuesta nueva = reservar(l, MANANA, 10, 1);
+        Long id = nueva.get("id").asLong();
+        // Aún por pagar: primero se confirma.
+        assertThat(patch("/api/admin/reservas/" + id, admin(), "{\"duracion\": 2}").status()).isEqualTo(400);
+        post("/api/admin/reservas/" + id + "/confirmar", admin(), "");
+
+        assertThat(patch("/api/admin/reservas/" + id, null, "{\"duracion\": 2}").status()).isEqualTo(401);
+        assertThat(patch("/api/admin/reservas/" + id, admin(), "{}").status()).isEqualTo(400);
+        assertThat(patch("/api/admin/reservas/" + id, admin(), "{\"duracion\": 0}").status()).isEqualTo(400);
+
+        // Alargar a 3 horas: se suman las horas libres a la tarifa del día (3 x 70).
+        Respuesta larga = patch("/api/admin/reservas/" + id, admin(), "{\"duracion\": 3}");
+        assertThat(larga.status()).isEqualTo(200);
+        assertThat(larga.get("duracion").asInt()).isEqualTo(3);
+        assertThat(larga.get("precio").asDouble()).isEqualTo(210.0);
+        assertThat(horas(l, MANANA).get(4).get("estado").asString()).isEqualTo("OCUPADA");
+
+        // Un descuento: el total queda en lo acordado, repartido entre las horas sin perder centavos.
+        Respuesta descuento = patch("/api/admin/reservas/" + id, admin(), "{\"precio\": 100}");
+        assertThat(descuento.get("precio").asDouble()).isEqualTo(100.0);
+
+        // Acortar libera las últimas horas.
+        Respuesta corta = patch("/api/admin/reservas/" + id, admin(), "{\"duracion\": 1, \"precio\": 60}");
+        assertThat(corta.get("duracion").asInt()).isEqualTo(1);
+        assertThat(corta.get("precio").asDouble()).isEqualTo(60.0);
+        assertThat(horas(l, MANANA).get(3).get("estado").asString()).isEqualTo("LIBRE");
+
+        // No se alarga sobre una hora ocupada por otra reserva.
+        post("/api/admin/reservas", admin(), manual(l.canchaId(), MANANA, 11, 1));
+        assertThat(patch("/api/admin/reservas/" + id, admin(), "{\"duracion\": 2}").status()).isEqualTo(400);
+        assertThat(patch("/api/admin/reservas/999999", admin(), "{\"duracion\": 2}").status()).isEqualTo(404);
+    }
+
+    @Test
+    void laContabilidadSumaLoConfirmadoPorDeporteYAparteLoPorCobrar() {
+        Local l = local(8, 24);
+        String mes = MANANA.toString().substring(0, 7);
+        assertThat(get("/api/admin/contabilidad?mes=" + mes, null).status()).isEqualTo(401);
+        assertThat(get("/api/admin/contabilidad?mes=2026-13", admin()).status()).isEqualTo(400);
+
+        Respuesta antes = get("/api/admin/contabilidad?mes=" + mes, admin());
+        assertThat(antes.status()).isEqualTo(200);
+        assertThat(antes.get("lineas").size()).isEqualTo(3);
+        double eventosAntes = antes.get("lineas").get(2).get("total").asDouble();
+        double totalAntes = antes.get("total").asDouble();
+        double porCobrarAntes = antes.get("porCobrar").asDouble();
+
+        post("/api/admin/reservas", admin(), manualCon(l.canchaId(), MANANA, 10, 2, "EVENTO", "300"));
+        reservar(l, MANANA, 14, 1); // por pagar: no suma al total, sí a lo por cobrar
+
+        Respuesta despues = get("/api/admin/contabilidad?mes=" + mes, admin());
+        assertThat(despues.get("lineas").get(0).get("deporte").asString()).isEqualTo("FUTBOL");
+        assertThat(despues.get("lineas").get(2).get("total").asDouble()).isEqualTo(eventosAntes + 300.0);
+        assertThat(despues.get("total").asDouble()).isEqualTo(totalAntes + 300.0);
+        assertThat(despues.get("porCobrar").asDouble()).isEqualTo(porCobrarAntes + 70.0);
+    }
+
+    @Test
+    void losErroresDeValidacionVanEnEspanolYElCorreoPideUnDominio() {
+        Local l = local(8, 24);
+        // Sin nombre: el mensaje es en español y el campo se nombra como lo ve la persona.
+        Respuesta sinNombre = postDesde(ipNueva(), "/api/reservas", """
+            {"canchaId": %d, "fecha": "%s", "hora": 10, "nombre": "  ", "email": "g@test.cancha", "telefono": "987654321"}
+            """.formatted(l.canchaId(), MANANA));
+        assertThat(sinNombre.status()).isEqualTo(400);
+        assertThat(sinNombre.get("error").asString()).startsWith("Nombre: ").doesNotContain("must");
+
+        // "ana@test" pasa el validador estándar pero no sirve para mandar un correo.
+        Respuesta sinDominio = postDesde(ipNueva(), "/api/reservas", """
+            {"canchaId": %d, "fecha": "%s", "hora": 10, "nombre": "Ana", "email": "ana@test", "telefono": "987654321"}
+            """.formatted(l.canchaId(), MANANA));
+        assertThat(sinDominio.status()).isEqualTo(400);
+        assertThat(sinDominio.get("error").asString()).startsWith("Correo: ");
+    }
+
+    @Test
+    void elHistorialBuscaSinImportarTildesNiMayusculas() {
+        Local l = local(8, 24);
+        post("/api/admin/reservas", admin(), """
+            {"canchaId": %d, "fecha": "%s", "hora": 10, "nombre": "Ñandú Pérez", "telefono": "912345678"}
+            """.formatted(l.canchaId(), MANANA));
+        for (String q : new String[] {"perez", "PÉREZ", "nandu", "ñandú"}) {
+            Respuesta r = get("/api/admin/historial?desde=" + MANANA + "&hasta=" + MANANA + "&q=" + java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8), admin());
+            assertThat(r.status()).isEqualTo(200);
+            boolean esta = false;
+            for (JsonNode f : r.cuerpo()) {
+                esta |= f.get("canchaId").asLong() == l.canchaId();
+            }
+            assertThat(esta).as("buscar «%s»", q).isTrue();
+        }
+    }
+
     @Test
     void sinNombreCorreoYTelefonoNoSeReserva() {
         Local l = local(8, 24);

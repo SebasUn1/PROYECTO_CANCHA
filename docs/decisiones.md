@@ -182,3 +182,19 @@ Pedido del dueño del producto, para parecerse a la dinámica de Deporplaza.
 - **Eventos:** la portada tiene una sección "Eventos y otros usos" con un botón a WhatsApp, y el formulario de reserva avisa lo mismo. Para dejar ese horario ocupado mientras se coordina, el administrador usa "Bloquear horas" con el motivo.
 
 **Consecuencia:** `ReservaDto`, `ReservaRequest` y `AdminReservaRequest` suman `deporte` (opcional al pedir; si falta, FUTBOL; si no es válido, 400). Riesgo: el local debe armar la cancha según el deporte reservado; el sistema solo lo anota, no lo valida.
+
+## Decisión 13 - Eventos con precio, precio editable, edición de reservas y contabilidad
+
+¿Cómo maneja el administrador el dinero de cada reserva?
+
+**Estado:** cerrada (2026-12-02) — **el administrador puede anotar eventos con un precio acordado, cambiar el precio de cualquier reserva que anota, corregir después la duración y el precio de una reserva confirmada (aunque ya se haya jugado) y ver cuánto ganó en el mes.** Amplía las Decisiones 9, 10 y 12.
+
+- **Evento:** nuevo valor de `deporte` (`EVENTO`), solo desde el panel y siempre con precio (la tarifa de la cancha no dice cuánto vale). Un cliente de la web solo pide `FUTBOL` o `VOLEY` y nunca fija el precio.
+- **Precio al anotar:** `AdminReservaRequest.precio` es el total y es opcional; si falta rige la tarifa. El formulario lo rellena con la tarifa y deja cambiarlo (descuento, acuerdo). Como la tabla guarda un precio por hora, el total se reparte entre las horas sin perder centavos.
+- **Editar:** `PATCH /api/admin/reservas/{id}` con `duracion` y/o `precio`, solo sobre reservas `CONFIRMADA` que no sean bloqueos. Alargar exige que las horas siguientes estén libres y no pasen del cierre; acortar borra las últimas horas (no queda historial de las horas quitadas). Se puede editar lo ya jugado: un partido que se alargó o un descuento de última hora.
+- **Contabilidad:** `GET /api/admin/contabilidad?mes=AAAA-MM`. Suma solo lo `CONFIRMADA`, por día de juego (no por día de reserva), separado en fútbol, vóley y eventos; lo pendiente de pago sale aparte como "falta cobrar". Los bloqueos, anuladas y vencidas no suman. Un cobro confirmado por Yape que luego se anule deja de sumar: el administrador es quien acuerda la devolución.
+- **Por confirmar pago:** la agenda muestra arriba todas las reservas pendientes de los próximos 30 días (no solo las del día que se mira), con su contador.
+- **Precios:** `V9` fija S/ 80 de día y S/ 130 de noche. Son estimaciones: la Municipalidad de San Miguel cobraba S/ 70 y S/ 120 por su césped artificial (2024). El dueño debe confirmarlos.
+- **Mensajes en español:** los errores de validación salen siempre en español (`spring.web.locale`) y nombran el campo como lo ve la persona ("Correo", no "email"). El correo exige un dominio con punto. La búsqueda del historial ignora tildes y mayúsculas.
+
+**Consecuencia:** migración `V9`; `ContabilidadService` y dos endpoints nuevos. Riesgo conocido: acortar una reserva borra filas, así que la contabilidad de un mes ya cerrado puede cambiar si alguien edita una reserva vieja.

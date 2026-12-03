@@ -10,6 +10,7 @@ export default function AppLayout() {
           <Link to="/" className="logo">{MARCA.nombre}</Link>
           <nav aria-label="Principal">
             <a href="/#local">Dónde jugar</a>
+            <a href="/#eventos" className="solo-ancho">Eventos</a>
             <a href="/#como" className="solo-ancho">Cómo reservar</a>
             <NavLink to="/reserva">Consultar mi reserva</NavLink>
           </nav>

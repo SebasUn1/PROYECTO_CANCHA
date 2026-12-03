@@ -1,7 +1,9 @@
 package com.cancha.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.SecureRandom;
+import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,6 +28,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import com.cancha.config.NotFoundException;
 import com.cancha.dto.AdminReservaRequest;
 import com.cancha.dto.BloqueoRequest;
+import com.cancha.dto.EditarReservaRequest;
 import com.cancha.dto.ReservaDto;
 import com.cancha.dto.ReservaRequest;
 import com.cancha.model.Cancha;
@@ -119,7 +122,7 @@ public class ReservaService {
         }
 
         List<Reserva> filas = apartar(cancha, req.fecha(), hora, duracion, TipoReserva.CLIENTE, nombre, email,
-            telefono, vacioANull(req.notas()), Deporte.desde(req.deporte()), "Ese horario ya fue reservado. Elige otro");
+            telefono, vacioANull(req.notas()), Deporte.desde(req.deporte()), null, "Ese horario ya fue reservado. Elige otro");
         ReservaDto dto = dto(filas, false);
         avisarPorCorreo(dto, nombre, email);
         return dto;
@@ -155,6 +158,76 @@ public class ReservaService {
             avisarPorCorreo(dto, primera.getNombreContacto(), primera.getEmailContacto());
         }
         return dto;
+    }
+
+    /**
+     * Corrige una reserva confirmada (aunque ya se haya jugado): cuántas horas duró y/o cuánto se cobró.
+     * Alargarla pide que las horas siguientes estén libres; acortarla quita las últimas horas.
+     */
+    public ReservaDto editarComoAdmin(Long id, EditarReservaRequest req) {
+        if (req.duracion() == null && req.precio() == null) {
+            throw new IllegalArgumentException("Indica la nueva duración o el nuevo precio");
+        }
+        Reserva reserva = reservaRepository.detalle(id)
+            .orElseThrow(() -> new NotFoundException("No encontramos esa reserva"));
+        List<Reserva> filas = new ArrayList<>(reservaRepository.delGrupo(reserva.getGrupo()));
+        Reserva primera = filas.get(0);
+        if (primera.getTipo() == TipoReserva.BLOQUEO) {
+            throw new IllegalArgumentException("Un bloqueo no se edita: quítalo y vuelve a bloquear");
+        }
+        if (primera.estadoA(Instant.now(reloj)) != EstadoReserva.CONFIRMADA) {
+            throw new IllegalArgumentException("Solo se puede editar una reserva confirmada. Si aún espera pago, confírmala primero");
+        }
+
+        Sede sede = primera.getCancha().getSede();
+        if (req.duracion() != null && req.duracion() != filas.size()) {
+            int nueva = req.duracion();
+            if (nueva > filas.size()) {
+                if (primera.getHora() + nueva > sede.getHoraCierre()) {
+                    throw new IllegalArgumentException("Esa reserva terminaría después del cierre de la sede. Elige menos horas");
+                }
+                Reserva ultima = filas.get(filas.size() - 1);
+                for (int h = ultima.getHora() + 1; h < primera.getHora() + nueva; h++) {
+                    if (reservaRepository.existsByCanchaIdAndFechaAndHoraAndEstadoIn(primera.getCancha().getId(),
+                        primera.getFecha(), h, OCUPAN)) {
+                        throw new IllegalArgumentException("No se puede alargar: la hora de las " + h + ":00 ya está ocupada");
+                    }
+                    Reserva fila = new Reserva(primera.getCancha(), primera.getFecha(), h, primera.getCancha().precioPara(h),
+                        primera.getGrupo(), primera.getCodigo(), primera.getTipo(), primera.getNombreContacto(),
+                        primera.getEmailContacto(), primera.getTelefonoContacto(), primera.getNotas(), primera.getDeporte());
+                    fila.confirmar();
+                    filas.add(fila);
+                }
+            } else {
+                List<Reserva> sobrantes = new ArrayList<>(filas.subList(nueva, filas.size()));
+                reservaRepository.deleteAll(sobrantes);
+                filas.removeAll(sobrantes);
+            }
+        }
+        if (req.precio() != null) {
+            List<BigDecimal> partes = repartir(req.precio(), filas.size());
+            for (int i = 0; i < filas.size(); i++) {
+                filas.get(i).cambiarPrecio(partes.get(i));
+            }
+        }
+        try {
+            reservaRepository.saveAllAndFlush(filas);
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalArgumentException("No se puede alargar: otra persona tomó ese horario");
+        }
+        return dto(filas, true);
+    }
+
+    /** Reparte un total entre las horas: centavos exactos, y lo que sobra del redondeo va a la primera hora. */
+    private static List<BigDecimal> repartir(BigDecimal total, int horas) {
+        BigDecimal exacto = total.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal parte = exacto.divide(BigDecimal.valueOf(horas), 2, RoundingMode.DOWN);
+        BigDecimal resto = exacto.subtract(parte.multiply(BigDecimal.valueOf(horas)));
+        List<BigDecimal> partes = new ArrayList<>();
+        for (int i = 0; i < horas; i++) {
+            partes.add(i == 0 ? parte.add(resto) : parte);
+        }
+        return partes;
     }
 
     /**
@@ -241,7 +314,7 @@ public class ReservaService {
         if (ChronoUnit.DAYS.between(desde, hasta) > MAX_DIAS_HISTORIAL) {
             throw new IllegalArgumentException("El rango puede abarcar como máximo " + MAX_DIAS_HISTORIAL + " días");
         }
-        String texto = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        String texto = q == null ? "" : sinTildes(q.trim());
         Instant ahora = Instant.now(reloj);
         return agrupar(reservaRepository.entre(desde, hasta)).stream()
             .filter(f -> sedeSlug == null || sedeSlug.isBlank() || f.get(0).getCancha().getSede().getSlug().equals(sedeSlug))
@@ -257,9 +330,14 @@ public class ReservaService {
         LocalDateTime ahora = LocalDateTime.now(reloj);
         validarFechaAdmin(req.fecha(), ahora);
         int duracion = req.duracion() == null ? 1 : req.duracion();
+        Deporte deporte = Deporte.desde(req.deporte());
+        // La tarifa de la cancha no dice cuánto vale un evento: el administrador lo acuerda y lo escribe.
+        if (deporte == Deporte.EVENTO && req.precio() == null) {
+            throw new IllegalArgumentException("Indica el precio del evento");
+        }
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.MANUAL,
             req.nombre().trim(), vacioANull(req.email()) == null ? null : req.email().trim().toLowerCase(Locale.ROOT),
-            vacioANull(req.telefono()), vacioANull(req.notas()), Deporte.desde(req.deporte()), OCUPADO_ADMIN);
+            vacioANull(req.telefono()), vacioANull(req.notas()), deporte, req.precio(), OCUPADO_ADMIN);
         return dto(filas, true);
     }
 
@@ -270,7 +348,7 @@ public class ReservaService {
         validarFechaAdmin(req.fecha(), ahora);
         int duracion = req.duracion() == null ? 1 : req.duracion();
         List<Reserva> filas = apartar(cancha, req.fecha(), req.hora(), duracion, TipoReserva.BLOQUEO, "Bloqueo",
-            null, null, req.motivo().trim(), Deporte.FUTBOL, OCUPADO_ADMIN);
+            null, null, req.motivo().trim(), Deporte.FUTBOL, null, OCUPADO_ADMIN);
         return dto(filas, true);
     }
 
@@ -300,7 +378,7 @@ public class ReservaService {
      */
     private List<Reserva> apartar(Cancha cancha, LocalDate fecha, int hora, int duracion, TipoReserva tipo,
                                   String nombre, String email, String telefono, String notas, Deporte deporte,
-                                  String mensajeOcupado) {
+                                  BigDecimal precioTotal, String mensajeOcupado) {
         Sede sede = cancha.getSede();
         // Un horario con el plazo de pago vencido está libre aunque la tarea aún no lo haya marcado.
         expirarVencidas();
@@ -323,8 +401,11 @@ public class ReservaService {
         // ya habló con él o llegó al local) y los bloqueos nacen confirmados.
         Instant venceEn = tipo == TipoReserva.CLIENTE ? Instant.now(reloj).plus(minutosPago, ChronoUnit.MINUTES) : null;
         List<Reserva> nuevas = new ArrayList<>();
+        // Con precio acordado (descuento, evento) se reparte entre las horas; si no, rige la tarifa de la cancha.
+        List<BigDecimal> acordado = precioTotal == null ? null : repartir(precioTotal, duracion);
         for (int h = hora; h < hora + duracion; h++) {
-            BigDecimal precio = tipo == TipoReserva.BLOQUEO ? BigDecimal.ZERO : cancha.precioPara(h);
+            BigDecimal precio = tipo == TipoReserva.BLOQUEO ? BigDecimal.ZERO
+                : acordado != null ? acordado.get(h - hora) : cancha.precioPara(h);
             Reserva fila = new Reserva(cancha, fecha, h, precio, grupo, codigo, tipo, nombre, email, telefono, notas,
                 deporte);
             if (venceEn != null) {
@@ -375,9 +456,14 @@ public class ReservaService {
         return codigo;
     }
 
+    /** Sin tildes ni mayúsculas: quien busca "perez" quiere encontrar a "Pérez". */
+    private static String sinTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
     private static boolean coincide(Reserva r, String texto) {
         return r.getCodigo().toLowerCase(Locale.ROOT).contains(texto)
-            || r.getNombreContacto().toLowerCase(Locale.ROOT).contains(texto)
+            || sinTildes(r.getNombreContacto()).contains(texto)
             || (r.getTelefonoContacto() != null && r.getTelefonoContacto().contains(texto));
     }
 

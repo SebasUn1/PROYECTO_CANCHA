@@ -103,6 +103,11 @@ public class Reserva {
         this.deporte = deporte;
     }
 
+    /** Cambia lo cobrado por esta hora (descuento, ajuste o evento con precio acordado). */
+    public void cambiarPrecio(BigDecimal nuevo) {
+        this.precio = nuevo;
+    }
+
     public Long getId() {
         return id;
     }

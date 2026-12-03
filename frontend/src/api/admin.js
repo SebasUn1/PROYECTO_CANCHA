@@ -23,3 +23,10 @@ export const confirmarPago = (id) => api(`/api/admin/reservas/${id}/confirmar`, 
 
 /** Cancela una reserva o quita un bloqueo (con todas sus horas). */
 export const cancelarComoAdmin = (id) => api(`/api/admin/reservas/${id}`, { method: 'DELETE' })
+
+/** Cambia la duración y/o el precio total de una reserva confirmada (o ya jugada). */
+export const editarReserva = (id, { duracion, precio }) =>
+  api(`/api/admin/reservas/${id}`, { method: 'PATCH', body: { duracion, precio } })
+
+/** Lo ganado en un mes (formato 2026-12): por fútbol, vóley y eventos, y lo que falta cobrar. */
+export const contabilidadDelMes = (mes) => api(`/api/admin/contabilidad?mes=${mes}`)

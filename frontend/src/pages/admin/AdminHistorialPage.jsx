@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cancelarComoAdmin, confirmarPago, historial } from '../../api/admin'
 import { listarSedes } from '../../api/sedes'
 import EstadoCarga from '../../components/EstadoCarga'
+import EditarReservaModal from '../../components/admin/EditarReservaModal'
 import TablaReservas from '../../components/admin/TablaReservas'
 import { useCarga } from '../../hooks/useCarga'
 import { hoyEnLima, soles, sumarDias } from '../../utils/fechas'
@@ -13,6 +14,7 @@ export default function AdminHistorialPage() {
   // Lo que se pide al servidor solo cambia al tocar "Buscar", no con cada tecla.
   const [aplicados, setAplicados] = useState(filtros)
   const [error, setError] = useState('')
+  const [editando, setEditando] = useState(null)
   const lista = useCarga(() => historial(aplicados), [aplicados])
   const sedes = useCarga(listarSedes, [])
 
@@ -75,9 +77,13 @@ export default function AdminHistorialPage() {
           : (
             <>
               <p className="nota">{lista.datos.length} {lista.datos.length === 1 ? 'resultado' : 'resultados'} (máximo 500; el rango puede abarcar hasta 92 días).</p>
-              <TablaReservas filas={lista.datos} mostrarFecha onCancelar={cancelar} onConfirmar={confirmar} />
+              <TablaReservas filas={lista.datos} mostrarFecha onCancelar={cancelar} onConfirmar={confirmar} onEditar={setEditando} />
             </>
           )
+      )}
+      {editando && (
+        <EditarReservaModal reserva={editando} onCerrar={() => setEditando(null)}
+          onGuardado={() => { setEditando(null); lista.recargar() }} />
       )}
     </div>
   )

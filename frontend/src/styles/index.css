@@ -425,3 +425,26 @@ p { margin: 0 0 8px; }
 .deporte-opciones small { flex-basis: 100%; }
 .eventos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
 .eventos .boton { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Panel: atajo "Hoy", pagos por confirmar y contabilidad ---------- */
+.atajo-hoy { display: inline-flex; align-items: center; gap: 6px; background: var(--cesped-claro); color: var(--cesped-osc); border-color: var(--cesped); min-height: 44px; }
+.atajo-hoy:hover { background: var(--cesped); color: #fff; }
+.atajo-hoy.en-hoy { background: var(--cesped); color: #fff; }
+.atajo-hoy svg { flex: none; }
+
+.por-confirmar { border: 2px solid var(--linea); border-radius: var(--radio); padding: 16px 18px; margin: 0 0 24px; background: var(--papel); }
+.por-confirmar h2 { font-size: 1.8rem; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cuenta-pendiente { font-family: var(--f-texto); font-size: 1rem; font-weight: 800; min-width: 28px; height: 28px; padding: 0 8px; display: inline-grid; place-items: center; border-radius: 99px; background: var(--cal); color: var(--suave); }
+.cuenta-pendiente.hay { background: var(--banda); color: #fff; }
+.por-confirmar:has(.cuenta-pendiente.hay) { border-color: var(--banda); }
+
+.tabla-contable .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-contable tfoot th { border-top: 2px solid var(--tinta); }
+.total-mes { font-size: 1.3rem; color: var(--cesped-osc); }
+
+/* ---------- Franja de eventos (arriba de la portada) ---------- */
+.franja-eventos { background: var(--cesped-osc); color: #fff; }
+.franja-dentro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 12px 0; }
+.franja-dentro p { margin: 0; font-size: 1.05rem; }
+.franja-dentro .boton { min-height: 44px; display: inline-flex; align-items: center; background: #fff; color: var(--cesped-osc); border-color: #fff; }
+.franja-dentro .boton:hover { background: var(--cesped-claro); }

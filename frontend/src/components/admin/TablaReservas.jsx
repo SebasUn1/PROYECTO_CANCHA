@@ -10,7 +10,7 @@ const TIPOS = { CLIENTE: 'Web', MANUAL: 'Manual', BLOQUEO: 'Bloqueo' }
  * ya viste el comprobante); se puede cancelar lo vigente que no ha empezado.
  * `ocultarCancha` quita esa columna cuando la tabla ya está dentro de la sección de una cancha.
  */
-export default function TablaReservas({ filas, mostrarFecha = false, ocultarCancha = false, onCancelar, onConfirmar }) {
+export default function TablaReservas({ filas, mostrarFecha = false, ocultarCancha = false, onCancelar, onConfirmar, onEditar }) {
   return (
     <div className="tabla-marco">
       <table className="tabla">
@@ -60,6 +60,10 @@ export default function TablaReservas({ filas, mostrarFecha = false, ocultarCanc
                   {/* Una vencida aún se puede confirmar si llegó el comprobante tarde y el horario sigue libre. */}
                   {onConfirmar && (porPagar || r.estado === 'EXPIRADA') && !r.pasada && (
                     <button type="button" className="boton pequeno" onClick={() => onConfirmar(r)}>Marcar como pagado</button>
+                  )}
+                  {/* Se corrige también lo ya jugado: un partido que se alargó o un descuento de último momento. */}
+                  {onEditar && !bloqueo && r.estado === 'CONFIRMADA' && (
+                    <button type="button" className="boton secundario pequeno" onClick={() => onEditar(r)}>Editar</button>
                   )}
                   {!apagada && !r.pasada && (
                     <button type="button" className="boton secundario pequeno" onClick={() => onCancelar(r)}>

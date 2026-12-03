@@ -20,6 +20,7 @@ export default function AdminLayout() {
           <nav aria-label="Panel">
             <NavLink to="/admin" end>Agenda</NavLink>
             <NavLink to="/admin/historial">Historial</NavLink>
+            <NavLink to="/admin/contabilidad">Contabilidad</NavLink>
             <Link to="/" className="solo-ancho">Ver sitio</Link>
           </nav>
           <div className="cabecera-usuario">

@@ -100,6 +100,19 @@ export default function InicioPage() {
 
   return (
     <>
+      {/* Lo primero que se ve: los eventos no se reservan en la web, así que tienen que encontrarse sin buscar. */}
+      <aside className="franja-eventos" aria-label="Eventos">
+        <div className="contenedor franja-dentro">
+          <p>
+            <strong>¿Cumpleaños, torneo o evento de empresa?</strong>{' '}
+            Alquila la cancha completa: lo coordinamos contigo.
+          </p>
+          <a className="boton" href={enlaceWhatsapp('Hola, quiero consultar por un evento en la cancha')} target="_blank" rel="noreferrer">
+            Consultar por WhatsApp
+          </a>
+        </div>
+      </aside>
+
       <section className="hero con-banda">
         <div className="contenedor hero-grid">
           <div>

@@ -29,7 +29,7 @@ const SEDES = [
     servicios: [],
     horaApertura: 9, horaCierre: 24, horaNoche: 18,
     canchas: [
-      { id: 4, nombre: 'Campo Deportivo La 5', tipo: 'F7', techada: false, precioDia: 80, precioNoche: 120 },
+      { id: 4, nombre: 'Campo Deportivo La 5', tipo: 'F7', techada: false, precioDia: 80, precioNoche: 130 },
     ],
   },
 ]
@@ -139,8 +139,12 @@ const sesion = (u) => ({ token: `mock.${Buffer.from(u.email).toString('base64url
  * Valida y guarda las horas de una reserva. `tipo`: CLIENTE (con las reglas del cliente),
  * MANUAL o BLOQUEO (las del administrador).
  */
-function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, telefono, notas, deporte = 'FUTBOL' }) {
-  if (!/^(FUTBOL|VOLEY)$/i.test(deporte)) throw new ErrorApi(400, 'Deporte no válido. Elige fútbol o vóley')
+function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, telefono, notas, deporte = 'FUTBOL', precio: precioAcordado }) {
+  // Un evento solo lo anota el administrador, y con precio acordado.
+  const permitidos = tipo === 'CLIENTE' ? /^(FUTBOL|VOLEY)$/i : /^(FUTBOL|VOLEY|EVENTO)$/i
+  if (!permitidos.test(deporte)) throw new ErrorApi(400, tipo === 'CLIENTE' ? 'deporte: debe ser FUTBOL o VOLEY' : 'deporte: debe ser FUTBOL, VOLEY o EVENTO')
+  if (/^EVENTO$/i.test(deporte) && precioAcordado == null) throw new ErrorApi(400, 'Indica el precio del evento')
+  if (precioAcordado != null && (!Number.isFinite(Number(precioAcordado)) || Number(precioAcordado) < 0)) throw new ErrorApi(400, 'precio: debe ser un monto válido')
   const par = canchaPorId.get(canchaId)
   if (!par) throw new ErrorApi(404, 'No encontramos esa cancha')
   const { cancha, sede } = par
@@ -166,7 +170,10 @@ function apartar(tipo, { canchaId, fecha, hora, duracion = 1, nombre, email, tel
   if (horas.some((h) => ocupado(cancha.id, fecha, h))) {
     throw new ErrorApi(400, admin ? 'Ese horario ya está ocupado (reserva o bloqueo). Cancélalo primero' : 'Ese horario ya fue reservado. Elige otro')
   }
-  const precio = tipo === 'BLOQUEO' ? 0 : horas.reduce((suma, h) => suma + precioPara(cancha, sede, h), 0)
+  // Con precio acordado (descuento, evento) manda ese total; si no, la tarifa de cada hora.
+  const precio = tipo === 'BLOQUEO' ? 0
+    : tipo !== 'CLIENTE' && precioAcordado != null ? Number(precioAcordado)
+    : horas.reduce((suma, h) => suma + precioPara(cancha, sede, h), 0)
   const r = {
     id: sigReserva++, codigo: codigoNuevo(), tipo, canchaId, fecha, hora, duracion, precio,
     // Solo lo que reserva un cliente espera pago; lo anotado a mano y los bloqueos nacen confirmados.
@@ -281,6 +288,43 @@ function atender(req, url, cuerpo) {
       r.estado = 'CONFIRMADA'
       r.venceEn = null
       return [200, dto(r, true)]
+    }
+    const editar = ruta.match(/^\/api\/admin\/reservas\/(\d+)$/)
+    if (m === 'PATCH' && editar) {
+      const r = reservas.find((x) => x.id === Number(editar[1]))
+      if (!r) throw new ErrorApi(404, 'No encontramos esa reserva')
+      const { duracion, precio } = cuerpo
+      if (duracion == null && precio == null) throw new ErrorApi(400, 'Indica la nueva duración o el nuevo precio')
+      if (duracion != null && (!Number.isInteger(duracion) || duracion < 1 || duracion > 12)) throw new ErrorApi(400, 'duracion: debe estar entre 1 y 12')
+      if (precio != null && (!Number.isFinite(Number(precio)) || Number(precio) < 0)) throw new ErrorApi(400, 'precio: debe ser un monto válido')
+      if (r.tipo === 'BLOQUEO') throw new ErrorApi(400, 'Un bloqueo no se edita: quítalo y vuelve a bloquear')
+      if (estadoReal(r) !== 'CONFIRMADA') throw new ErrorApi(400, 'Solo se puede editar una reserva confirmada. Si aún espera pago, confírmala primero')
+      const { cancha, sede } = canchaPorId.get(r.canchaId)
+      if (duracion != null && duracion > r.duracion) {
+        if (r.hora + duracion > sede.horaCierre) throw new ErrorApi(400, 'Esa reserva terminaría después del cierre de la sede. Elige menos horas')
+        for (let h = r.hora + r.duracion; h < r.hora + duracion; h++) {
+          if (ocupado(cancha.id, r.fecha, h)) throw new ErrorApi(400, `No se puede alargar: la hora de las ${h}:00 ya está ocupada`)
+          r.precio += precioPara(cancha, sede, h)
+        }
+      } else if (duracion != null && duracion < r.duracion) {
+        r.precio = Math.round((r.precio * duracion / r.duracion) * 100) / 100
+      }
+      if (duracion != null) r.duracion = duracion
+      if (precio != null) r.precio = Number(precio)
+      return [200, dto(r, true)]
+    }
+    if (m === 'GET' && ruta === '/api/admin/contabilidad') {
+      const mes = q.get('mes') ?? hoyEnLima().slice(0, 7)
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new ErrorApi(400, 'Valor inválido en «mes»')
+      const delMes = reservas.filter((r) => r.tipo !== 'BLOQUEO' && r.fecha.startsWith(mes))
+      const pagadas = delMes.filter((r) => estadoReal(r) === 'CONFIRMADA')
+      const pendientes = delMes.filter((r) => estadoReal(r) === 'PENDIENTE')
+      const suma = (lista) => lista.reduce((t, r) => t + Number(r.precio), 0)
+      const lineas = [['FUTBOL', 'Fútbol'], ['VOLEY', 'Vóley'], ['EVENTO', 'Evento']].map(([deporte, etiqueta]) => {
+        const l = pagadas.filter((r) => r.deporte === deporte)
+        return { deporte, etiqueta, reservas: l.length, horas: l.reduce((t, r) => t + r.duracion, 0), total: suma(l) }
+      })
+      return [200, { mes, lineas, reservas: pagadas.length, total: suma(pagadas), reservasPorCobrar: pendientes.length, porCobrar: suma(pendientes) }]
     }
     const borrar = ruta.match(/^\/api\/admin\/reservas\/(\d+)$/)
     if (m === 'DELETE' && borrar) {

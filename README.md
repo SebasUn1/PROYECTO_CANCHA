@@ -92,8 +92,8 @@ cd frontend && npm run lint && npm test && npm run build
 
 ## Datos de ejemplo
 
-El nombre y la dirección del local son reales (migración `V7`). El teléfono, los precios (S/ 80 día, S/ 120 noche),
-el tipo de cancha (Fútbol 7) y el horario (9:00 a medianoche) son **provisionales**, y las otras sedes y canchas de la demo
+El nombre y la dirección del local son reales (migración `V7`). El teléfono, los precios (S/ 80 día y S/ 130 noche desde la migración `V9`),
+el tipo de cancha (Fútbol 7) y el horario (9:00 a medianoche) son **provisionales** (precios actuales: S/ 80 de día y S/ 130 de noche, migración `V9`), y las otras sedes y canchas de la demo
 (`V3__datos_demo.sql`) quedaron desactivadas, no borradas. Cambia lo provisional
 con una migración nueva (`V8__...`); no se edita una migración ya aplicada. El nombre de
 la marca y el WhatsApp están en `frontend/src/config/marca.js`.

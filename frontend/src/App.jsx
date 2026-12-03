@@ -8,6 +8,7 @@ import InicioPage from './pages/InicioPage'
 import ReservaPage from './pages/ReservaPage'
 import SedePage from './pages/SedePage'
 import AdminAgendaPage from './pages/admin/AdminAgendaPage'
+import AdminContabilidadPage from './pages/admin/AdminContabilidadPage'
 import AdminHistorialPage from './pages/admin/AdminHistorialPage'
 import AdminLoginPage from './pages/admin/AdminLoginPage'
 
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminAgendaPage />} />
             <Route path="historial" element={<AdminHistorialPage />} />
+            <Route path="contabilidad" element={<AdminContabilidadPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

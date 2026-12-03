@@ -7,8 +7,8 @@ Web para promocionar y reservar canchas de fútbol sintético por hora, con **un
 "Campo Deportivo La 5" (Av. La Paz 526, San Miguel; ver Decisión 11). Ver la cancha y sus horarios es público y **reservar no pide cuenta**: el cliente elige
 cancha, día y 1 a 3 horas seguidas, deja nombre, correo y teléfono, y recibe un **código de reserva**
 (RES-XXXXXXXX) con el que ve o cancela su reserva (hasta 2 h antes; después llama al administrador).
-Lo único con cuenta es el panel `/admin` (agenda del día, historial con filtros, cancelar, reserva
-manual por teléfono y bloqueo de horas). No hay registro: el administrador se crea al arrancar con
+Lo único con cuenta es el panel `/admin` (agenda del día con los pagos por confirmar, historial con filtros, cancelar, editar
+duración y precio, reserva manual por teléfono o de evento con precio, bloqueo de horas y contabilidad mensual; Decisión 13). No hay registro: el administrador se crea al arrancar con
 `ADMIN_EMAIL` y `ADMIN_PASSWORD`.
 Qué NO es (por ahora): no cobra en línea (el cliente paga por Yape o transferencia y manda el comprobante por WhatsApp; el administrador confirma en el panel, y si no paga en 120 min el horario se libera), no envía WhatsApp automático (el correo de
 confirmación sale por Brevo solo si hay `BREVO_API_KEY`), no tiene panel para editar sedes ni
