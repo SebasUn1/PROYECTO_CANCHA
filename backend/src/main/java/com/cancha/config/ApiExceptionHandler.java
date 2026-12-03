@@ -84,11 +84,22 @@ public class ApiExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("error", "Cuerpo de la petición inválido"));
     }
 
+    /** Cómo se llama cada campo en pantalla: la persona no sabe qué es "canchaId" ni "email". */
+    private static final Map<String, String> CAMPOS = Map.ofEntries(
+        Map.entry("email", "Correo"), Map.entry("telefono", "Teléfono"), Map.entry("nombre", "Nombre"),
+        Map.entry("hora", "Hora"), Map.entry("duracion", "Duración"), Map.entry("fecha", "Fecha"),
+        Map.entry("notas", "Notas"), Map.entry("precio", "Precio"), Map.entry("deporte", "Deporte"),
+        Map.entry("motivo", "Motivo"), Map.entry("canchaId", "Cancha"), Map.entry("password", "Contraseña"));
+
+    private static String nombreDelCampo(String campo) {
+        return CAMPOS.getOrDefault(campo, campo);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
             .findFirst()
-            .map(error -> error.getField() + ": " + error.getDefaultMessage())
+            .map(error -> nombreDelCampo(error.getField()) + ": " + error.getDefaultMessage())
             .orElse("Datos inválidos");
         return ResponseEntity.badRequest().body(Map.of("error", message));
     }

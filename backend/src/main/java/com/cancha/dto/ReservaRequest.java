@@ -20,7 +20,7 @@ public record ReservaRequest(
     @NotNull @Min(0) @Max(23) Integer hora,
     @Min(1) @Max(3) Integer duracion,
     @NotBlank @Size(max = 120) String nombre,
-    @NotBlank @Email @Size(max = 160) String email,
+    @NotBlank @Email @Pattern(regexp = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", message = "debe tener un dominio válido, por ejemplo nombre@correo.com") @Size(max = 160) String email,
     @NotBlank @Pattern(regexp = "\\d{9}", message = "debe tener 9 dígitos") String telefono,
     @Size(max = 300) String notas,
     @Pattern(regexp = "(?i)FUTBOL|VOLEY", message = "debe ser FUTBOL o VOLEY") String deporte) {
